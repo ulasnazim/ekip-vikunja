@@ -236,3 +236,31 @@ ul.teams li a:hover{background:rgba(61,90,254,.05)}
 /* priority levels (classes added in PriorityLabel.vue) */
 .priority-label.priority-urgent{background:#FFE4D6!important;color:#C2410C!important}
 .priority-label.priority-do-now{background:#B91C1C!important;color:#fff!important}
+
+/* ---------- Kanban board, second pass (6 Dec 2026) ---------- */
+.kanban .bucket{background:rgba(255,255,255,.5)!important;border-radius:18px!important;border-top:3px solid var(--ek-accent)!important;min-width:300px}
+.kanban .bucket:has(.bucket-header .has-text-success){border-top-color:var(--ek-ok)!important;background:rgba(231,248,241,.55)!important}
+.bucket .bucket-header{padding:12px 12px 8px!important;align-items:center}
+.bucket .bucket-header .title.input{font-size:.82rem!important;letter-spacing:.07em;color:var(--ek-ink)!important;padding:4px 4px 4px 18px!important;position:relative;background:radial-gradient(circle at 6px 50%,var(--ek-accent) 0 4px,transparent 4.5px)!important}
+.bucket:has(.bucket-header .has-text-success) .bucket-header .title.input{background:none!important;padding-left:4px!important}
+.bucket .bucket-header .dropdown-trigger{color:var(--ek-muted)!important;border-radius:8px;padding:4px}
+.bucket .bucket-header .dropdown-trigger:hover{background:rgba(15,23,42,.07)}
+.kanban .tasks{padding:4px 10px!important;display:flex;flex-direction:column;gap:8px}
+.kanban .task-item{margin:0!important}
+.kanban-card,.task.kanban-card{border-radius:14px!important;border:1px solid var(--ek-line)!important;border-left:4px solid #CBD5E1!important;background:#fff!important;transition:transform .12s,box-shadow .12s}
+.kanban-card:has(.not-so-high){border-left-color:#F59E0B!important}
+.kanban-card:has(.high-priority){border-left-color:#EF4444!important}
+.kanban-card:has(.is-done){border-left-color:var(--ek-ok)!important;opacity:.82}
+.kanban-card:hover{transform:translateY(-2px);box-shadow:0 14px 26px -16px rgba(30,41,80,.55)!important}
+.kanban-card .p-2,.kanban-card>div{padding:12px 12px 10px!important}
+.kanban-card h3{margin:8px 0 10px!important}
+.kanban-card h3,.kanban-card .kanban-card__title-link{font-size:.95rem!important;font-weight:600!important;color:var(--ek-ink)!important}
+.kanban-card .footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.kanban-card .footer>.icon,.kanban-card .footer>span.icon{color:var(--ek-muted);background:rgba(15,23,42,.05);border-radius:7px;padding:3px 5px;height:auto;width:auto}
+.kanban-card .is-done{font-size:.7rem!important}
+.bucket .bucket-footer{padding:8px 10px 12px!important}
+.bucket .bucket-footer .button,.bucket .tasks+div .button{background:transparent!important;border:1.5px dashed var(--ek-line-strong)!important;color:var(--ek-muted)!important;box-shadow:none!important;width:100%;justify-content:center;font-weight:600!important}
+.bucket .bucket-footer .button:hover{border-color:var(--ek-accent)!important;color:var(--ek-accent-ink)!important;background:var(--ek-accent-wash)!important}
+.kanban .bucket.new-bucket{background:transparent!important;border:1.5px dashed var(--ek-line-strong)!important;border-top:1.5px dashed var(--ek-line-strong)!important;outline:0!important;min-height:120px;height:auto!important}
+.kanban .bucket.new-bucket .button{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ek-muted)!important}
+.kanban.kanban-bucket-container{gap:6px;padding-top:6px}
