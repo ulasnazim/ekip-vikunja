@@ -64,6 +64,7 @@
 
 		<div class="navbar-end">
 			<TimerBadge />
+			<LanguageToggle />
 			<OpenQuickActions />
 			<Notifications />
 			<Dropdown>
@@ -139,6 +140,7 @@ import Logo from '@/components/home/Logo.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import MenuButton from '@/components/home/MenuButton.vue'
 import OpenQuickActions from '@/components/misc/OpenQuickActions.vue'
+import LanguageToggle from '@/components/home/LanguageToggle.vue'
 import UserAvatar from '@/components/misc/UserAvatar.vue'
 
 import { getProjectTitle } from '@/helpers/getProjectTitle'

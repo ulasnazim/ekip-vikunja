@@ -10,8 +10,8 @@ body{background:#F4F5F7!important;color:#111827}
 .menu-container .menu-list a{border-radius:9px;margin:1px 8px;padding:8px 10px!important;color:#374151!important;font-size:.93rem}
 .menu-container .menu-list a:hover{background:#F3F4F6!important}
 .menu-container .menu-list a.router-link-exact-active{background:#EEF2FF!important;color:#1E3A8A!important;font-weight:600}
-.menu-container nav[aria-label="Projeler"]{margin-top:10px;padding-top:12px;border-top:1px solid #E5E7EB}
-.menu-container nav[aria-label="Projeler"]::before{content:"PROJELER";display:block;margin:0 18px 6px;font-size:.68rem;font-weight:700;letter-spacing:.12em;color:#9CA3AF}
+.menu-container nav.menu:not(.top-menu){margin-top:10px;padding-top:12px;border-top:1px solid #E5E7EB}
+.menu-container nav.menu:not(.top-menu)::before{content:"PROJECTS";display:block;margin:0 18px 6px;font-size:.68rem;font-weight:700;letter-spacing:.12em;color:#9CA3AF}
 .menu-container .list-menu>.navigation-item .project-menu-title{font-weight:700;color:#111827;font-size:.95rem}
 .menu-container .list-menu .list-menu>.navigation-item .project-menu-title{font-weight:500;color:#374151;font-size:.9rem}
 .menu-container .list-menu .list-menu{margin-left:22px!important;border-left:2px solid #E5E7EB;padding-left:2px}
@@ -229,8 +229,8 @@ ul.teams li a:hover{background:rgba(61,90,254,.05)}
 .menu-container .list-menu .list-menu>.navigation-item .project-menu-title{font-size:.86rem}
 .menu-container .list-menu .list-menu>.navigation-item{border-bottom:1px solid rgba(15,23,42,.06)}
 .menu-container .list-menu .list-menu:last-child>.navigation-item{border-bottom:0}
-.menu-container nav[aria-label="Projeler"]>.menu-list>.list-menu{border-bottom:1px solid var(--ek-line);padding-block:4px}
-.menu-container nav[aria-label="Projeler"]>.menu-list>.list-menu:last-child{border-bottom:0}
+.menu-container nav.menu:not(.top-menu)>.menu-list>.list-menu{border-bottom:1px solid var(--ek-line);padding-block:4px}
+.menu-container nav.menu:not(.top-menu)>.menu-list>.list-menu:last-child{border-bottom:0}
 .menu-container .navigation-item .favorite,.menu-container .navigation-item .menu-list-dropdown{flex:none}
 
 /* priority levels (classes added in PriorityLabel.vue) */
@@ -264,3 +264,6 @@ ul.teams li a:hover{background:rgba(61,90,254,.05)}
 .kanban .bucket.new-bucket{background:transparent!important;border:1.5px dashed var(--ek-line-strong)!important;border-top:1.5px dashed var(--ek-line-strong)!important;outline:0!important;min-height:120px;height:auto!important}
 .kanban .bucket.new-bucket .button{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ek-muted)!important}
 .kanban.kanban-bucket-container{gap:6px;padding-top:6px}
+
+/* the sidebar heading follows the interface language */
+html[lang^="tr"] .menu-container nav.menu:not(.top-menu)::before{content:"PROJELER"}
