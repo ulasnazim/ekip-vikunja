@@ -4,7 +4,9 @@
 		:class="{
 			'negligible': priority <= priorities.LOW,
 			'not-so-high': priority > priorities.LOW && priority < priorities.HIGH,
-			'high-priority': priority >= priorities.HIGH
+			'high-priority': priority >= priorities.HIGH,
+			'priority-urgent': priority === priorities.URGENT,
+			'priority-do-now': priority === priorities.DO_NOW,
 		}"
 		class="priority-label"
 	>

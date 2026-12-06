@@ -131,3 +131,6 @@ useTimeTrackingFavicon()
 <style src="@/styles/tailwind.css" />
 
 <style lang="scss" src="@/styles/global.scss" />
+
+<!-- Ekip: the house theme, loaded last so it wins over the stock styles. -->
+<style src="@/styles/ekip.css" />

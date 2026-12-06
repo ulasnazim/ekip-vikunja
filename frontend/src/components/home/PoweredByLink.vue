@@ -11,13 +11,14 @@
 <script setup lang="ts">
 import {computed} from 'vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import {POWERED_BY as poweredByUrl} from '@/urls'
 
-const props = defineProps<{
+defineProps<{
 	utmMedium: string;
 }>()
 
-const computedUrl = computed(() => `${poweredByUrl}&utm_medium=${props.utmMedium}`)
+// This instance runs a modified Vikunja; AGPL asks that its users can get the source, so the link points there.
+const SOURCE_URL = 'https://github.com/ulasnazim/ekip-vikunja'
+const computedUrl = computed(() => SOURCE_URL)
 </script>
 
 <style lang="scss">

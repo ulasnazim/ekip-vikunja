@@ -871,7 +871,7 @@
 		"searchPlaceholder": "Aramak için yaz…",
 		"previous": "Önceki",
 		"next": "Sonraki",
-		"poweredBy": "Vikunja altyapısıyla çalışır",
+		"poweredBy": "Vikunja tabanlı · kaynak kod",
 		"create": "Oluştur",
 		"doit": "Uygula!",
 		"saving": "Kaydediliyor…",
@@ -1792,5 +1792,55 @@
 			"futureExpiry": "Gelecekteki bir tarih seçmelisin.",
 			"creatorDeleted": "Silinmiş kullanıcı"
 		}
+	},
+	"trash": {
+		"restoreSuccess": "Görev geri yüklendi.",
+		"deleteForeverSuccess": "Görev kalıcı olarak silindi.",
+		"emptySuccess": "Çöp kutusu boşaltıldı.",
+		"title": "Çöp Kutusu",
+		"restore": "Geri yükle",
+		"deleteForever": "Kalıcı olarak sil",
+		"empty": "Çöp kutusunu boşalt",
+		"noTasks": "Çöp kutusunda görev yok.",
+		"deletedBy": "{user} sildi, {since}",
+		"deleted": "Silindi, {since}",
+		"daysLeft": "Bugün kalıcı olarak silinecek | {count} gün sonra kalıcı olarak silinecek | {count} gün sonra kalıcı olarak silinecek",
+		"deleteForeverModal": {
+			"header": "Bu görevi kalıcı olarak sil",
+			"text": "“{task}” görevi yorumları, ekleri, hatırlatıcıları ve ilişkileriyle birlikte kalıcı olarak silinir. Süre kayıtları projede kalır. Bu işlem geri alınamaz."
+		},
+		"emptyModal": {
+			"text": "Silebileceğiniz görev yok. | 1 görev kalıcı olarak silinecek. Bu işlem geri alınamaz. | {count} görev kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+			"byOthers": "Bunlardan 1 tanesini başkası çöp kutusuna taşıdı. | Bunlardan {count} tanesini başkaları çöp kutusuna taşıdı.",
+			"includeOthers": "Başkalarının çöp kutusuna taşıdığı görevleri de sil"
+		},
+		"open": "Çöp kutusunu aç",
+		"taskInTrash": "Bu görev çöp kutusunda. Silinme zamanı: {since}.",
+		"taskInTrashBy": "Bu görev çöp kutusunda. {user} sildi, {since}.",
+		"taskInTrashTitle": "Görev çöp kutusunda",
+		"inTrash": "Çöp kutusunda",
+		"daysLeftShort": "bugün kalıcı olarak silinecek | {count} gün kaldı | {count} gün kaldı",
+		"deletedByYou": "Siz sildiniz, {since}",
+		"taskInTrashByYou": "Bu görev çöp kutusunda. Siz sildiniz, {since}.",
+		"tabs": {
+			"label": "Çöp kutusu bölümleri"
+		},
+		"restoreProjectSuccess": "Proje geri yüklendi.",
+		"restoreParentProject": "Üst projeyi geri yükle",
+		"deleteProjectForeverSuccess": "Proje kalıcı olarak silindi.",
+		"noProjects": "Çöp kutusunda proje yok.",
+		"subProjects": "+{count} alt proje | +{count} alt proje",
+		"deleteProjectForeverModal": {
+			"header": "Bu projeyi kalıcı olarak sil",
+			"text": "“{project}” projesi alt projeleri, görevleri, görünümleri ve paylaşımlarıyla birlikte kalıcı olarak silinir. Süre kayıtları, kaydeden kişilerde projesiz olarak kalır. Bu işlem geri alınamaz."
+		},
+		"emptyProjectsModal": {
+			"text": "Silebileceğiniz proje yok. | 1 proje içindeki her şeyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz. | {count} proje içlerindeki her şeyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+			"byOthers": "Bunlardan 1 tanesini başkası çöp kutusuna taşıdı. | Bunlardan {count} tanesini başkaları çöp kutusuna taşıdı.",
+			"includeOthers": "Başkalarının çöp kutusuna taşıdığı projeleri de sil"
+		},
+		"projectInTrash": "Bu proje çöp kutusunda. Silinme zamanı: {since}.",
+		"projectInTrashBy": "Bu proje çöp kutusunda. {user} sildi, {since}.",
+		"projectInTrashByYou": "Bu proje çöp kutusunda. Siz sildiniz, {since}."
 	}
 }
