@@ -1,7 +1,40 @@
 // Ekip: API calls for shared sheets (backend: pkg/routes/api/v1/ekip_sheets.go).
-// The shared API client adds the session and renews it; the sheet routes live under /api/v1.
-import {client} from '@/client/generated/client.gen'
+// The generated client only allows /api/v2 addresses, so these calls use fetch with the same session token and
+// renew the session once when the server says it has expired, as the shared client does.
+import {getToken, refreshToken} from '@/helpers/auth'
 import {getApiRootUrl} from '@/helpers/apiUrl'
+
+export class EkipSheetRequestError extends Error {
+	constructor(public status: number) {
+		super(`Sheet request failed with status ${status}`)
+		this.name = 'EkipSheetRequestError'
+	}
+}
+
+async function request<T>(method: string, path: string, body?: unknown, query?: Record<string, number>): Promise<T> {
+	const url = new URL(`${getApiRootUrl()}/api/v1${path}`, window.location.origin)
+	for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, String(value))
+	const send = () => fetch(url, {
+		method,
+		credentials: 'include',
+		headers: {
+			...(body === undefined ? {} : {'Content-Type': 'application/json'}),
+			...(getToken() ? {Authorization: `Bearer ${getToken()}`} : {}),
+		},
+		body: body === undefined ? undefined : JSON.stringify(body),
+	})
+	let response = await send()
+	if (response.status === 401) {
+		try {
+			await refreshToken(true)
+			response = await send()
+		} catch {
+			// Fall through with the original 401.
+		}
+	}
+	if (!response.ok) throw new EkipSheetRequestError(response.status)
+	return response.json() as Promise<T>
+}
 
 export interface EkipSheet {
 	id: number
@@ -45,47 +78,26 @@ export interface EkipSheetMeta {
 	widths?: Record<string, number>
 }
 
-const v1 = () => `${getApiRootUrl()}/api/v1`
-const json = {'Content-Type': 'application/json'}
+export const listSheets = (projectId: number) =>
+	request<{sheets: EkipSheet[], can_write: boolean}>('GET', `/projects/${projectId}/ekip-sheets`)
 
-export async function listSheets(projectId: number) {
-	const {data} = await client.get({baseUrl: v1(), url: `/projects/${projectId}/ekip-sheets`})
-	return data as {sheets: EkipSheet[], can_write: boolean}
-}
+export const createSheet = (projectId: number, title: string) =>
+	request<EkipSheet>('PUT', `/projects/${projectId}/ekip-sheets`, {title})
 
-export async function createSheet(projectId: number, title: string) {
-	const {data} = await client.put({baseUrl: v1(), url: `/projects/${projectId}/ekip-sheets`, body: {title}, headers: json})
-	return data as EkipSheet
-}
+export const updateSheet = (sheet: Pick<EkipSheet, 'id' | 'title' | 'rows' | 'cols' | 'meta'>) =>
+	request<EkipSheet>('POST', `/ekip-sheets/${sheet.id}`, {title: sheet.title, rows: sheet.rows, cols: sheet.cols, meta: sheet.meta})
 
-export async function updateSheet(sheet: Pick<EkipSheet, 'id' | 'title' | 'rows' | 'cols' | 'meta'>) {
-	const {data} = await client.post({
-		baseUrl: v1(),
-		url: `/ekip-sheets/${sheet.id}`,
-		body: {title: sheet.title, rows: sheet.rows, cols: sheet.cols, meta: sheet.meta},
-		headers: json,
-	})
-	return data as EkipSheet
-}
+export const deleteSheet = (sheetId: number) =>
+	request<unknown>('DELETE', `/ekip-sheets/${sheetId}`)
 
-export async function deleteSheet(sheetId: number) {
-	await client.delete({baseUrl: v1(), url: `/ekip-sheets/${sheetId}`})
-}
+export const getSheet = (sheetId: number, since = 0) =>
+	request<{sheet: EkipSheet, cells: EkipSheetCell[], can_write: boolean}>('GET', `/ekip-sheets/${sheetId}`, undefined, {since})
 
-export async function getSheet(sheetId: number, since = 0) {
-	const {data} = await client.get({baseUrl: v1(), url: `/ekip-sheets/${sheetId}`, query: {since}})
-	return data as {sheet: EkipSheet, cells: EkipSheetCell[], can_write: boolean}
-}
+export const saveCells = (sheetId: number, edits: {row: number, col: number, value: string}[]) =>
+	request<{revision: number}>('POST', `/ekip-sheets/${sheetId}/cells`, {edits})
 
-export async function saveCells(sheetId: number, edits: {row: number, col: number, value: string}[]) {
-	const {data} = await client.post({baseUrl: v1(), url: `/ekip-sheets/${sheetId}/cells`, body: {edits}, headers: json})
-	return data as {revision: number}
-}
-
-export async function getHistory(sheetId: number, cell?: {row: number, col: number}) {
-	const {data} = await client.get({baseUrl: v1(), url: `/ekip-sheets/${sheetId}/history`, query: cell ?? {}})
-	return data as {changes: EkipSheetChange[], users: Record<string, EkipSheetUser>}
-}
+export const getHistory = (sheetId: number, cell?: {row: number, col: number}) =>
+	request<{changes: EkipSheetChange[], users: Record<string, EkipSheetUser>}>('GET', `/ekip-sheets/${sheetId}/history`, undefined, cell)
 
 /** Spreadsheet name of a cell, for example row 0, column 1 → "B1". */
 export function cellName(row: number, col: number): string {
