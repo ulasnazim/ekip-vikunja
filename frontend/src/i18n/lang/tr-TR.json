@@ -1844,6 +1844,13 @@
 		"projectInTrashByYou": "Bu proje çöp kutusunda. Siz sildiniz, {since}."
 	},
 	"ekip": {
+		"addTask": {
+			"people": "Kişi",
+			"noPeople": "Bu projede kimse yok.",
+			"priority": "Önem",
+			"due": "Bitiş",
+			"clear": "Seçimleri temizle"
+		},
 		"projects": {
 			"subProjectsOf": "{name} alt projeleri"
 		},

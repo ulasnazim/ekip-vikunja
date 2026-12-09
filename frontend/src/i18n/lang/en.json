@@ -1901,6 +1901,13 @@
     "projectInTrashByYou": "This project is in the trash. You deleted it {since}."
   },
   "ekip": {
+		"addTask": {
+			"people": "People",
+			"noPeople": "Nobody in this project yet.",
+			"priority": "Priority",
+			"due": "Due",
+			"clear": "Clear choices"
+		},
 		"projects": {
 			"subProjectsOf": "Sub-projects of {name}"
 		},

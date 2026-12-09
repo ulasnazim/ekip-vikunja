@@ -1,6 +1,6 @@
 import {computed} from 'vue'
 import {useRouter} from 'vue-router'
-import type {Task, Label} from '@/client/generated'
+import type {Task, Label, User} from '@/client/generated'
 import {
 	useCreateTaskMutation,
 	useBulkCreateTasksMutation,
@@ -33,6 +33,12 @@ interface ResolvedLabels {
 export function reportSkippedLabels(skipped: string[]) {
 	if (!skipped.length) return
 	error({message: i18n.global.t('task.label.createFailed', {labels: skipped.join(', ')})})
+}
+
+export interface QuickAddExtras {
+	priority?: number
+	due_date?: string
+	assignees?: User[]
 }
 
 export function useQuickAddTask() {
@@ -153,10 +159,24 @@ export function useQuickAddTask() {
 		return task
 	}
 
-	async function createNewTasksBulk(entries: {title: string, project_id: number}[]) {
+	// Ekip: `extras` are choices made with the pickers next to the add-task field; they win over typed magic,
+	// except assignees, which are added to any typed ones.
+	async function createNewTasksBulk(entries: {title: string, project_id: number}[], extras?: QuickAddExtras) {
 		const context = captureClientRequestContext()
 		const built = await Promise.all(entries.map(entry => build(entry, context)))
 		assertClientRequestContext(context)
+		if (extras) {
+			for (const item of built) {
+				const task = item.task
+				const known = new Set((task.assignees ?? []).map(user => user.id))
+				item.task = {
+					...task,
+					priority: extras.priority || task.priority,
+					due_date: extras.due_date ?? task.due_date,
+					assignees: [...(task.assignees ?? []), ...(extras.assignees ?? []).filter(user => !known.has(user.id))],
+				}
+			}
+		}
 		const result = await bulk.mutateAsync(built.map(item => item.task))
 		await runWrites(built.map((item, index) => ({item, index})), async ({item, index}) => {
 			const task = result.tasks[index]
