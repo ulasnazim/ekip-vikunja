@@ -181,3 +181,21 @@ func TestEkipSheet_DeleteRemovesCellsAndHistory(t *testing.T) {
 	assert.Zero(t, cells)
 	assert.Zero(t, changes)
 }
+
+func TestEkipSheet_ProjectDeletionRemovesSheets(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+	u := &user.User{ID: 1}
+
+	sheet, err := CreateEkipSheet(s, u, 1, "Goes with the project")
+	require.NoError(t, err)
+	_, err = ApplyEkipSheetEdits(s, u, sheet, []EkipSheetCellEdit{{Row: 0, Col: 0, Value: "x"}})
+	require.NoError(t, err)
+	require.NoError(t, deleteEkipSheetsOfProject(s, 1))
+
+	left, _ := s.Where("project_id = ?", 1).Count(&EkipSheet{})
+	cells, _ := s.Where("sheet_id = ?", sheet.ID).Count(&EkipSheetCell{})
+	assert.Zero(t, left)
+	assert.Zero(t, cells)
+}

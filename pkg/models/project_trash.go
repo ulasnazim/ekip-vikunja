@@ -203,6 +203,12 @@ func hardDeleteProjectTree(s *xorm.Session, p *Project, doer *user.User, ancesto
 		return
 	}
 
+	// Ekip: shared sheets belong to the project and go with it.
+	err = deleteEkipSheetsOfProject(s, p.ID)
+	if err != nil {
+		return
+	}
+
 	_, err = s.Where("project_id = ?", p.ID).Delete(&ProjectUser{})
 	if err != nil {
 		return

@@ -226,6 +226,20 @@ func DeleteEkipSheet(s *xorm.Session, sheet *EkipSheet) error {
 	return err
 }
 
+// deleteEkipSheetsOfProject removes every sheet of a project that is being deleted for good.
+func deleteEkipSheetsOfProject(s *xorm.Session, projectID int64) error {
+	sheets := []*EkipSheet{}
+	if err := s.Where("project_id = ?", projectID).Find(&sheets); err != nil {
+		return err
+	}
+	for _, sheet := range sheets {
+		if err := DeleteEkipSheet(s, sheet); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // EkipSheetCells returns the cells changed after revision `since`; since 0 returns the whole sheet.
 func EkipSheetCells(s *xorm.Session, sheetID, since int64) ([]*EkipSheetCell, error) {
 	cells := []*EkipSheetCell{}
