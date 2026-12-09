@@ -397,6 +397,16 @@ const router = createRouter({
 			},
 		},
 		{
+			// Ekip: shared sheets of a project
+			path: '/projects/:projectId/sheets/:sheetId?',
+			name: 'project.sheets',
+			component: () => import('@/views/project/ProjectSheets.vue'),
+			props: route => ({
+				projectId: parseInt(route.params.projectId as string),
+				sheetId: route.params.sheetId ? parseInt(route.params.sheetId as string) : undefined,
+			}),
+		},
+		{
 			path: '/projects/:projectId/:viewId',
 			name: 'project.view',
 			component: () => import('@/views/project/ProjectView.vue'),

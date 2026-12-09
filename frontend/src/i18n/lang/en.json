@@ -1899,5 +1899,31 @@
     "projectInTrash": "This project is in the trash. It was deleted {since}.",
     "projectInTrashBy": "This project is in the trash. {user} deleted it {since}.",
     "projectInTrashByYou": "This project is in the trash. You deleted it {since}."
+  },
+  "ekip": {
+    "sheets": {
+      "tab": "Sheets",
+      "title": "Sheets",
+      "new": "New sheet",
+      "newPlaceholder": "Sheet name",
+      "create": "Create",
+      "rename": "Rename",
+      "addRows": "Add 20 rows",
+      "delete": "Delete",
+      "deleteConfirm": "Yes, delete the sheet",
+      "history": "History",
+      "historyAll": "Recent changes",
+      "historyCell": "History of {cell}",
+      "historyEmpty": "No changes yet.",
+      "blank": "empty",
+      "cleared": "cleared",
+      "unknownUser": "Unknown person",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveError": "Not saved, retrying",
+      "loadError": "Sheets could not be loaded. Reload the page.",
+      "empty": "This project has no sheets yet.",
+      "emptyCanWrite": "This project has no sheets yet. Create the first one with “New sheet” above."
+    }
   }
 }

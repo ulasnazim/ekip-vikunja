@@ -44,6 +44,12 @@
 						>
 							{{ getViewTitle(view) }}
 						</DropdownItem>
+						<DropdownItem
+							:to="{name: 'project.sheets', params: {projectId}}"
+							:class="{'is-active': route.name === 'project.sheets'}"
+						>
+							{{ $t('ekip.sheets.tab') }}
+						</DropdownItem>
 					</div>
 				</template>
 			</Dropdown>
@@ -64,6 +70,14 @@
 					:tabindex="isOverflowing ? -1 : undefined"
 				>
 					{{ getViewTitle(view) }}
+				</BaseButton>
+				<BaseButton
+					class="switch-view-button"
+					:class="{'is-active': route.name === 'project.sheets'}"
+					:to="{name: 'project.sheets', params: {projectId}}"
+					:tabindex="isOverflowing ? -1 : undefined"
+				>
+					{{ $t('ekip.sheets.tab') }}
 				</BaseButton>
 			</SwitchView>
 			<slot name="header" />
@@ -86,6 +100,7 @@
 import {computed, ref, watch, nextTick, onMounted} from 'vue'
 import {unrefElement, useResizeObserver} from '@vueuse/core'
 import {useI18n} from 'vue-i18n'
+import {useRoute} from 'vue-router'
 
 import BaseButton from '@/components/base/BaseButton.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
@@ -111,6 +126,7 @@ const props = defineProps<{
 }>()
 
 const {t} = useI18n()
+const route = useRoute()
 
 const viewFiltersStore = useViewFiltersStore()
 const {currentProject: queriedProject} = useCurrentProject()

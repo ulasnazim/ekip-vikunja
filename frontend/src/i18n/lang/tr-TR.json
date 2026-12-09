@@ -1842,5 +1842,31 @@
 		"projectInTrash": "Bu proje çöp kutusunda. Silinme zamanı: {since}.",
 		"projectInTrashBy": "Bu proje çöp kutusunda. {user} sildi, {since}.",
 		"projectInTrashByYou": "Bu proje çöp kutusunda. Siz sildiniz, {since}."
+	},
+	"ekip": {
+		"sheets": {
+			"tab": "Sayfalar",
+			"title": "Sayfalar",
+			"new": "Yeni sayfa",
+			"newPlaceholder": "Sayfa adı",
+			"create": "Oluştur",
+			"rename": "Yeniden adlandır",
+			"addRows": "20 satır ekle",
+			"delete": "Sil",
+			"deleteConfirm": "Evet, sayfayı sil",
+			"history": "Geçmiş",
+			"historyAll": "Son değişiklikler",
+			"historyCell": "{cell} hücresinin geçmişi",
+			"historyEmpty": "Henüz değişiklik yok.",
+			"blank": "boş",
+			"cleared": "silindi",
+			"unknownUser": "Bilinmeyen kişi",
+			"saving": "Kaydediliyor…",
+			"saved": "Kaydedildi",
+			"saveError": "Kaydedilemedi, tekrar deneniyor",
+			"loadError": "Sayfalar yüklenemedi. Sayfayı yenileyin.",
+			"empty": "Bu projede henüz sayfa yok.",
+			"emptyCanWrite": "Bu projede henüz sayfa yok. Üstteki “Yeni sayfa” ile ilkini oluşturun."
+		}
 	}
 }
