@@ -91,6 +91,8 @@ function onGridWheel(event: WheelEvent) {
 watch(gridEl, (el, old) => {
 	old?.removeEventListener('wheel', onGridWheel)
 	el?.addEventListener('wheel', onGridWheel, {passive: false})
+	// The grid's box appears only once the project frame has loaded, which can be after the sheet data arrived.
+	if (el && active.value && !worksheet) openSheet(active.value)
 })
 const historyCell = ref<{row: number, col: number} | null>(null)
 const history = ref<EkipSheetChange[]>([])
