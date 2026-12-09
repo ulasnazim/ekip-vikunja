@@ -359,6 +359,7 @@ onBeforeUnmount(() => {
 						<XButton
 							variant="primary"
 							:disabled="!newTitle.trim()"
+							@click="addSheet"
 						>
 							{{ $t('ekip.sheets.create') }}
 						</XButton>
@@ -394,7 +395,10 @@ onBeforeUnmount(() => {
 								maxlength="120"
 								@keyup.esc="renaming = false"
 							>
-							<XButton variant="primary">
+							<XButton
+								variant="primary"
+								@click="rename"
+							>
 								{{ $t('misc.save') }}
 							</XButton>
 						</form>
