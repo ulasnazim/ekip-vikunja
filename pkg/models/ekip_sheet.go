@@ -214,6 +214,77 @@ func UpdateEkipSheet(s *xorm.Session, sheet *EkipSheet, title string, rows, cols
 	return err
 }
 
+// EkipSheetStructureOp names a row or column insertion or deletion.
+type EkipSheetStructureOp string
+
+const (
+	EkipSheetInsertRows    EkipSheetStructureOp = "insert_rows"
+	EkipSheetDeleteRows    EkipSheetStructureOp = "delete_rows"
+	EkipSheetInsertColumns EkipSheetStructureOp = "insert_columns"
+	EkipSheetDeleteColumns EkipSheetStructureOp = "delete_columns"
+)
+
+// ChangeEkipSheetStructure inserts or deletes `count` rows or columns starting at `index`, moving the cells and
+// their history after it, and bumps the revision so every open copy of the sheet reloads.
+func ChangeEkipSheetStructure(s *xorm.Session, sheet *EkipSheet, op EkipSheetStructureOp, index, count int) error {
+	// Bumping the revision first locks the sheet row, so two structure changes or edits run one after the other
+	// and the sizes below are current.
+	if _, err := s.Exec("UPDATE ekip_sheets SET revision = revision + 1 WHERE id = ?", sheet.ID); err != nil {
+		return err
+	}
+	current, err := ekipSheetGet(s, sheet.ID)
+	if err != nil {
+		return err
+	}
+	*sheet = *current
+	column, size, limit := "row_index", sheet.Rows, ekipSheetMaxRows
+	if op == EkipSheetInsertColumns || op == EkipSheetDeleteColumns {
+		column, size, limit = "col_index", sheet.Cols, ekipSheetMaxCols
+	}
+	inserting := op == EkipSheetInsertRows || op == EkipSheetInsertColumns
+	if op != EkipSheetInsertRows && op != EkipSheetDeleteRows && op != EkipSheetInsertColumns && op != EkipSheetDeleteColumns {
+		return ErrEkipSheetInvalid
+	}
+	if count < 1 || index < 0 || (inserting && (index > size || size+count > limit)) ||
+		(!inserting && (index+count > size || size-count < 1)) {
+		return ErrEkipSheetInvalid
+	}
+
+	shift := count
+	if !inserting {
+		shift = -count
+		if _, err := s.Where("sheet_id = ? AND "+column+" >= ? AND "+column+" < ?", sheet.ID, index, index+count).Delete(&EkipSheetCell{}); err != nil {
+			return err
+		}
+		if _, err := s.Where("sheet_id = ? AND "+column+" >= ? AND "+column+" < ?", sheet.ID, index, index+count).Delete(&EkipSheetChange{}); err != nil {
+			return err
+		}
+	}
+	from := index
+	if !inserting {
+		from = index + count
+	}
+	// Two steps through negative numbers, because the unique (sheet,row,col) index is checked row by row while
+	// cells move and a cell could briefly land on its neighbour's place.
+	if _, err := s.Exec("UPDATE ekip_sheet_cells SET "+column+" = -("+column+" + ?) - 1 WHERE sheet_id = ? AND "+column+" >= ?", shift, sheet.ID, from); err != nil {
+		return err
+	}
+	if _, err := s.Exec("UPDATE ekip_sheet_cells SET "+column+" = -"+column+" - 1 WHERE sheet_id = ? AND "+column+" < 0", sheet.ID); err != nil {
+		return err
+	}
+	if _, err := s.Exec("UPDATE ekip_sheet_changes SET "+column+" = "+column+" + ? WHERE sheet_id = ? AND "+column+" >= ?", shift, sheet.ID, from); err != nil {
+		return err
+	}
+
+	if column == "row_index" {
+		sheet.Rows = size + shift
+	} else {
+		sheet.Cols = size + shift
+	}
+	_, err = s.ID(sheet.ID).Cols("rows", "cols").Update(sheet)
+	return err
+}
+
 // DeleteEkipSheet removes a sheet with its cells and history.
 func DeleteEkipSheet(s *xorm.Session, sheet *EkipSheet) error {
 	if _, err := s.Where("sheet_id = ?", sheet.ID).Delete(&EkipSheetCell{}); err != nil {

@@ -1866,7 +1866,29 @@
 			"saveError": "Kaydedilemedi, tekrar deneniyor",
 			"loadError": "Sayfalar yüklenemedi. Sayfayı yenileyin.",
 			"empty": "Bu projede henüz sayfa yok.",
-			"emptyCanWrite": "Bu projede henüz sayfa yok. Üstteki “Yeni sayfa” ile ilkini oluşturun."
+			"emptyCanWrite": "Bu projede henüz sayfa yok. Üstteki “Yeni sayfa” ile ilkini oluşturun.",
+			"menu": {
+				"copy": "Kopyala",
+				"cut": "Kes",
+				"paste": "Yapıştır",
+				"clear": "İçeriği temizle",
+				"rowsAbove": "Üste satır ekle | Üste {n} satır ekle",
+				"rowsBelow": "Alta satır ekle | Alta {n} satır ekle",
+				"deleteRows": "Satırı sil | {n} satırı sil",
+				"colsLeft": "Sola sütun ekle | Sola {n} sütun ekle",
+				"colsRight": "Sağa sütun ekle | Sağa {n} sütun ekle",
+				"deleteCols": "Sütunu sil | {n} sütunu sil",
+				"sort": "Bu sütuna göre sırala",
+				"sortAscHeader": "A → Z (1. satır başlık kalsın)",
+				"sortDescHeader": "Z → A (1. satır başlık kalsın)",
+				"sortAsc": "A → Z (tüm satırlar)",
+				"sortDesc": "Z → A (tüm satırlar)",
+				"deletedRows": "Satır silindi | {n} satır silindi",
+				"deletedCols": "Sütun silindi | {n} sütun silindi",
+				"undo": "Geri al",
+				"pasteBlocked": "Tarayıcı izin vermedi; yapıştırmak için Ctrl+V kullanın.",
+				"failed": "Yapılamadı, sayfayı yenileyip tekrar deneyin."
+			}
 		}
 	}
 }

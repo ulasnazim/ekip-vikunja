@@ -1923,7 +1923,29 @@
       "saveError": "Not saved, retrying",
       "loadError": "Sheets could not be loaded. Reload the page.",
       "empty": "This project has no sheets yet.",
-      "emptyCanWrite": "This project has no sheets yet. Create the first one with “New sheet” above."
+      "emptyCanWrite": "This project has no sheets yet. Create the first one with “New sheet” above.",
+			"menu": {
+				"copy": "Copy",
+				"cut": "Cut",
+				"paste": "Paste",
+				"clear": "Clear contents",
+				"rowsAbove": "Insert row above | Insert {n} rows above",
+				"rowsBelow": "Insert row below | Insert {n} rows below",
+				"deleteRows": "Delete row | Delete {n} rows",
+				"colsLeft": "Insert column left | Insert {n} columns left",
+				"colsRight": "Insert column right | Insert {n} columns right",
+				"deleteCols": "Delete column | Delete {n} columns",
+				"sort": "Sort by this column",
+				"sortAscHeader": "A → Z (keep row 1 as header)",
+				"sortDescHeader": "Z → A (keep row 1 as header)",
+				"sortAsc": "A → Z (all rows)",
+				"sortDesc": "Z → A (all rows)",
+				"deletedRows": "Row deleted | {n} rows deleted",
+				"deletedCols": "Column deleted | {n} columns deleted",
+				"undo": "Undo",
+				"pasteBlocked": "The browser blocked it; use Ctrl+V to paste.",
+				"failed": "That did not work; reload the page and try again."
+			}
     }
   }
 }

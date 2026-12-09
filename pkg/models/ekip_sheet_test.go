@@ -199,3 +199,74 @@ func TestEkipSheet_ProjectDeletionRemovesSheets(t *testing.T) {
 	assert.Zero(t, left)
 	assert.Zero(t, cells)
 }
+
+func TestEkipSheet_InsertAndDeleteRowsAndColumns(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+	u := &user.User{ID: 1}
+
+	sheet, err := CreateEkipSheet(s, u, 1, "Structure")
+	require.NoError(t, err)
+	_, err = ApplyEkipSheetEdits(s, u, sheet, []EkipSheetCellEdit{
+		{Row: 0, Col: 0, Value: "r0"}, {Row: 1, Col: 0, Value: "r1"}, {Row: 2, Col: 0, Value: "r2"},
+		{Row: 0, Col: 1, Value: "c1"},
+	})
+	require.NoError(t, err)
+	valueAt := func(row, col int) string {
+		cell := &EkipSheetCell{}
+		has, err := s.Where("sheet_id = ? AND row_index = ? AND col_index = ?", sheet.ID, row, col).Get(cell)
+		require.NoError(t, err)
+		if !has {
+			return ""
+		}
+		return cell.Value
+	}
+
+	revision := sheet.Revision
+	require.NoError(t, ChangeEkipSheetStructure(s, sheet, EkipSheetInsertRows, 1, 2))
+	assert.Equal(t, ekipSheetDefaultRows+2, sheet.Rows)
+	assert.Greater(t, sheet.Revision, revision)
+	assert.Equal(t, "r0", valueAt(0, 0))
+	assert.Empty(t, valueAt(1, 0))
+	assert.Equal(t, "r1", valueAt(3, 0))
+	assert.Equal(t, "r2", valueAt(4, 0))
+	history, _, err := EkipSheetHistory(s, sheet.ID, 3, 0)
+	require.NoError(t, err)
+	assert.Len(t, history, 1, "history follows the moved cell")
+
+	require.NoError(t, ChangeEkipSheetStructure(s, sheet, EkipSheetDeleteRows, 3, 1))
+	assert.Equal(t, "r2", valueAt(3, 0))
+	assert.Equal(t, ekipSheetDefaultRows+1, sheet.Rows)
+
+	require.NoError(t, ChangeEkipSheetStructure(s, sheet, EkipSheetInsertColumns, 0, 1))
+	assert.Equal(t, "r0", valueAt(0, 1))
+	assert.Equal(t, "c1", valueAt(0, 2))
+	require.NoError(t, ChangeEkipSheetStructure(s, sheet, EkipSheetDeleteColumns, 0, 2))
+	assert.Equal(t, "c1", valueAt(0, 0))
+	assert.Equal(t, ekipSheetDefaultCols-1, sheet.Cols)
+}
+
+func TestEkipSheet_StructureRejectsBadRequests(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+	u := &user.User{ID: 1}
+	sheet, err := CreateEkipSheet(s, u, 1, "Bounds")
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		op           EkipSheetStructureOp
+		index, count int
+	}{
+		{"drop_table", 0, 1},
+		{EkipSheetInsertRows, -1, 1},
+		{EkipSheetInsertRows, 0, 0},
+		{EkipSheetInsertRows, ekipSheetDefaultRows + 1, 1},
+		{EkipSheetInsertColumns, 0, ekipSheetMaxCols},
+		{EkipSheetDeleteRows, 0, ekipSheetDefaultRows},
+		{EkipSheetDeleteColumns, ekipSheetDefaultCols - 1, 2},
+	} {
+		assert.ErrorIs(t, ChangeEkipSheetStructure(s, sheet, tc.op, tc.index, tc.count), ErrEkipSheetInvalid, "%v %d %d", tc.op, tc.index, tc.count)
+	}
+}

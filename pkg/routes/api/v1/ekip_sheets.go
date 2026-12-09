@@ -225,6 +225,30 @@ func EditEkipSheetCells(c *echo.Context) error {
 	return ekipCommit(c, s, http.StatusOK, map[string]any{"revision": revision})
 }
 
+type ekipSheetStructureBody struct {
+	Op    models.EkipSheetStructureOp `json:"op"`
+	Index int                         `json:"index"`
+	Count int                         `json:"count"`
+}
+
+// ChangeEkipSheetStructure inserts or deletes rows or columns. POST /ekip-sheets/:sheet/structure
+func ChangeEkipSheetStructure(c *echo.Context) error {
+	s, _, sheet, err := ekipSheetWithAccess(c, true)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	var body ekipSheetStructureBody
+	if err := c.Bind(&body); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "invalid body")
+	}
+	if err := models.ChangeEkipSheetStructure(s, sheet, body.Op, body.Index, body.Count); err != nil {
+		_ = s.Rollback()
+		return ekipSheetError(err)
+	}
+	return ekipCommit(c, s, http.StatusOK, sheet)
+}
+
 // GetEkipSheetHistory returns the latest changes; ?row=&col= limits them to one cell. GET /ekip-sheets/:sheet/history
 func GetEkipSheetHistory(c *echo.Context) error {
 	s, _, sheet, err := ekipSheetWithAccess(c, false)

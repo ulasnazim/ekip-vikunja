@@ -14,9 +14,10 @@ import {projectQuery} from '@/client/queries/projects'
 import {useBaseStore} from '@/stores/base'
 import {formatDateSince} from '@/helpers/time/formatDate'
 import {displayFormulaValue, evaluateFormula} from '@/helpers/ekipFormula'
+import {capturedValues, shiftWidths, sortRowsEdits, type CellEdit} from '@/helpers/ekipSheetTools'
 import {
-	cellName, createSheet, deleteSheet, getHistory, getSheet, listSheets, parseMeta, saveCells, updateSheet,
-	type EkipSheet, type EkipSheetChange, type EkipSheetUser,
+	cellName, changeStructure, createSheet, deleteSheet, getHistory, getSheet, listSheets, parseMeta, saveCells, updateSheet,
+	type EkipSheet, type EkipSheetChange, type EkipSheetStructureOp, type EkipSheetUser,
 } from '@/client/ekipSheets'
 
 const props = defineProps<{
@@ -52,6 +53,10 @@ const renameTitle = ref('')
 const confirmDelete = ref(false)
 
 const historyOpen = ref(false)
+// Offered for a short while after rows or columns are deleted.
+const undoDelete = ref<{sheetId: number, label: string, run: () => Promise<void>} | null>(null)
+let undoTimer: number | undefined
+const notice = ref('')
 const historyCell = ref<{row: number, col: number} | null>(null)
 const history = ref<EkipSheetChange[]>([])
 const historyUsers = ref<Record<string, EkipSheetUser>>({})
@@ -165,10 +170,12 @@ async function openSheet(sheet: EkipSheet | null) {
 			tableWidth: '100%',
 			tableHeight: 'calc(100vh - 290px)',
 			wordWrap: true,
+			search: true,
+			filters: true,
 		}],
 		// The library's own formula engine runs cell text as JavaScript; formulas are computed by ekipFormula instead.
 		parseFormulas: false,
-		contextMenu: () => null,
+		contextMenu: (_instance, colIndex, rowIndex, _event, _items, _role, x, y) => buildMenu(x ?? colIndex, y ?? rowIndex),
 		onafterchanges: (_instance, changes) => onLocalChanges(changes),
 		oneditionstart: (_instance, _cell, x, y) => { editing = {row: Number(y), col: Number(x)} },
 		oneditionend: () => { editing = null },
@@ -244,6 +251,134 @@ async function pollOnce() {
 	} catch {
 		// A missed poll is retried on the next tick.
 	}
+}
+
+type MenuItem = {title: string, onclick?: () => void, submenu?: MenuItem[], type?: 'line'}
+
+function toIndex(value: unknown): number | null {
+	if (value === null || value === undefined || value === '') return null
+	const n = Number(value)
+	return Number.isInteger(n) && n >= 0 ? n : null
+}
+
+// The selected block when the click falls inside it, otherwise the clicked cell alone.
+function spanAt(position: number, from: number, to: number) {
+	return position >= Math.min(from, to) && position <= Math.max(from, to)
+		? {index: Math.min(from, to), count: Math.abs(to - from) + 1}
+		: {index: position, count: 1}
+}
+
+function buildMenu(x: unknown, y: unknown): MenuItem[] | null {
+	if (!worksheet) return null
+	const col = toIndex(x), row = toIndex(y)
+	const [x1, y1, x2, y2] = (worksheet.getSelection() as number[] | null) ?? [col ?? 0, row ?? 0, col ?? 0, row ?? 0]
+	const items: MenuItem[] = [{title: t('ekip.sheets.menu.copy'), onclick: () => worksheet?.copy(false)}]
+	if (!canWrite.value) return items
+	items.push(
+		{title: t('ekip.sheets.menu.cut'), onclick: () => worksheet?.copy(true)},
+		{title: t('ekip.sheets.menu.paste'), onclick: () => pasteFromClipboard()},
+		{title: t('ekip.sheets.menu.clear'), onclick: () => clearRange(x1, y1, x2, y2)},
+	)
+	if (row !== null) {
+		const rows = spanAt(row, y1, y2)
+		items.push(
+			{type: 'line', title: ''},
+			{title: t('ekip.sheets.menu.rowsAbove', rows.count), onclick: () => structure('insert_rows', rows.index, rows.count)},
+			{title: t('ekip.sheets.menu.rowsBelow', rows.count), onclick: () => structure('insert_rows', rows.index + rows.count, rows.count)},
+			{title: t('ekip.sheets.menu.deleteRows', rows.count), onclick: () => structure('delete_rows', rows.index, rows.count)},
+		)
+	}
+	if (col !== null) {
+		const cols = spanAt(col, x1, x2)
+		items.push(
+			{type: 'line', title: ''},
+			{title: t('ekip.sheets.menu.colsLeft', cols.count), onclick: () => structure('insert_columns', cols.index, cols.count)},
+			{title: t('ekip.sheets.menu.colsRight', cols.count), onclick: () => structure('insert_columns', cols.index + cols.count, cols.count)},
+			{title: t('ekip.sheets.menu.deleteCols', cols.count), onclick: () => structure('delete_columns', cols.index, cols.count)},
+			{type: 'line', title: ''},
+			{title: t('ekip.sheets.menu.sort'), submenu: [
+				{title: t('ekip.sheets.menu.sortAscHeader'), onclick: () => sortBy(col, false, true)},
+				{title: t('ekip.sheets.menu.sortDescHeader'), onclick: () => sortBy(col, true, true)},
+				{title: t('ekip.sheets.menu.sortAsc'), onclick: () => sortBy(col, false, false)},
+				{title: t('ekip.sheets.menu.sortDesc'), onclick: () => sortBy(col, true, false)},
+			]},
+		)
+	}
+	return items
+}
+
+function showNotice(text: string) {
+	notice.value = text
+	window.setTimeout(() => { if (notice.value === text) notice.value = '' }, 6000)
+}
+
+async function pasteFromClipboard() {
+	const [x, y] = (worksheet?.getSelection() as number[] | null) ?? [0, 0]
+	try {
+		const text = await navigator.clipboard.readText()
+		if (text) worksheet?.paste(x, y, text)
+	} catch {
+		// Browsers may refuse menu access to the clipboard; the keyboard shortcut always works.
+		showNotice(t('ekip.sheets.menu.pasteBlocked'))
+	}
+}
+
+function clearRange(x1: number, y1: number, x2: number, y2: number) {
+	const cells: {x: number, y: number, value: string}[] = []
+	for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+		for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) cells.push({x, y, value: ''})
+	}
+	worksheet?.setValue(cells)
+}
+
+function gridData(): string[][] {
+	return ((worksheet?.getData() ?? []) as unknown[][]).map(r => r.map(v => v === null || v === undefined ? '' : String(v)))
+}
+
+function sortBy(col: number, descending: boolean, keepHeader: boolean) {
+	const edits = sortRowsEdits(gridData(), col, descending, keepHeader)
+	if (edits.length) worksheet?.setValue(edits.map(e => ({x: e.col, y: e.row, value: e.value})))
+}
+
+async function saveAll(sheetId: number, edits: CellEdit[]) {
+	for (let i = 0; i < edits.length; i += MAX_EDITS_PER_SAVE) await saveCells(sheetId, edits.slice(i, i + MAX_EDITS_PER_SAVE))
+}
+
+// Rows and columns are inserted and deleted on the server, which moves every cell after them in one step; the sheet
+// is then reloaded here, and the other open copies reload when they notice the new size.
+async function structure(op: EkipSheetStructureOp, index: number, count: number, offerUndo = true) {
+	if (!active.value || !worksheet) return
+	const sheetId = active.value.id
+	const columns = op.endsWith('columns')
+	const deleting = op.startsWith('delete')
+	const kept = deleting ? capturedValues(gridData(), columns ? 'columns' : 'rows', index, count) : []
+	await flushNow()
+	try {
+		let sheet = await changeStructure(sheetId, op, index, count)
+		if (columns) {
+			const widths = shiftWidths(parseMeta(sheet.meta).widths ?? {}, index, deleting ? -count : count)
+			sheet = await updateSheet({...sheet, meta: JSON.stringify({...parseMeta(sheet.meta), widths})})
+		}
+		await openSheet(sheet)
+	} catch {
+		showNotice(t('ekip.sheets.menu.failed'))
+		return
+	}
+	if (!deleting || !offerUndo) return
+	window.clearTimeout(undoTimer)
+	undoDelete.value = {
+		sheetId,
+		label: t(columns ? 'ekip.sheets.menu.deletedCols' : 'ekip.sheets.menu.deletedRows', count),
+		run: async () => {
+			undoDelete.value = null
+			await structure(columns ? 'insert_columns' : 'insert_rows', index, count, false)
+			if (kept.length && active.value?.id === sheetId) {
+				await saveAll(sheetId, kept)
+				await openSheet(active.value)
+			}
+		},
+	}
+	undoTimer = window.setTimeout(() => { undoDelete.value = null }, 15000)
 }
 
 // Sends what is still waiting and, if anything is unsaved, asks the browser to confirm leaving.
@@ -434,6 +569,22 @@ onBeforeUnmount(() => {
 						:class="`is-${status}`"
 						role="status"
 					>{{ statusText }}</span>
+					<span
+						v-if="notice"
+						class="sheets__notice"
+						role="status"
+					>{{ notice }}</span>
+					<span
+						v-if="undoDelete && undoDelete.sheetId === active.id"
+						class="sheets__undo"
+					>
+						{{ undoDelete.label }}
+						<button
+							type="button"
+							class="sheets__undo-button"
+							@click="undoDelete.run()"
+						>{{ $t('ekip.sheets.menu.undo') }}</button>
+					</span>
 					<template v-if="canWrite">
 						<form
 							v-if="renaming"
@@ -574,6 +725,10 @@ onBeforeUnmount(() => {
 	&.is-active { background: #fff; color: var(--primary); border-color: rgba(15, 23, 42, .14); box-shadow: 0 1px 2px rgba(15, 23, 42, .1); }
 }
 .sheets__inline { display: flex; gap: 6px; align-items: center; .input { inline-size: 200px; } }
+.sheets__notice { font-size: .8rem; color: var(--grey-600); }
+.sheets__undo { font-size: .85rem; display: inline-flex; gap: 8px; align-items: center; padding: 4px 10px; border-radius: 999px;
+	background: rgba(15, 23, 42, .06); }
+.sheets__undo-button { border: 0; background: none; color: var(--primary); font-weight: 700; cursor: pointer; padding: 0; }
 .sheets__status { font-size: .8rem; font-weight: 600; color: var(--grey-500); min-inline-size: 90px; text-align: end;
 	&.is-saved { color: var(--success); }
 	&.is-error { color: var(--danger); }

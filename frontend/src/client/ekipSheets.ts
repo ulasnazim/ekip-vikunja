@@ -99,6 +99,11 @@ export const getSheet = (sheetId: number, since = 0) =>
 export const saveCells = (sheetId: number, edits: {row: number, col: number, value: string}[]) =>
 	request<{revision: number}>('POST', `/ekip-sheets/${sheetId}/cells`, {edits})
 
+export type EkipSheetStructureOp = 'insert_rows' | 'delete_rows' | 'insert_columns' | 'delete_columns'
+
+export const changeStructure = (sheetId: number, op: EkipSheetStructureOp, index: number, count: number) =>
+	request<EkipSheet>('POST', `/ekip-sheets/${sheetId}/structure`, {op, index, count})
+
 export const getHistory = (sheetId: number, cell?: {row: number, col: number}) =>
 	request<{changes: EkipSheetChange[], users: Record<string, EkipSheetUser>}>('GET', `/ekip-sheets/${sheetId}/history`, undefined, cell)
 
