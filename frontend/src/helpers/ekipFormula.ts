@@ -334,3 +334,76 @@ export function displayFormulaValue(v: FormulaValue): string {
 	}
 	return toText(v)
 }
+
+export type ShiftAxis = 'rows' | 'columns'
+
+function columnLetters(index: number): string {
+	let name = ''
+	let n = index + 1
+	while (n > 0) {
+		const rest = (n - 1) % 26
+		name = String.fromCharCode(65 + rest) + name
+		n = Math.floor((n - 1) / 26)
+	}
+	return name
+}
+
+// Where position `p` lands after inserting (shift > 0) or deleting (shift < 0) at `index`; null when it was deleted.
+function shiftPosition(p: number, index: number, shift: number): number | null {
+	if (shift > 0) return p >= index ? p + shift : p
+	if (p < index) return p
+	if (p < index - shift) return null
+	return p + shift
+}
+
+const REF_PATTERN = /(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6})(?:(:)(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6}))?(?![A-Za-z0-9_(])/y
+
+/**
+ * Rewrites a formula's cell references after rows or columns were inserted or deleted, the way spreadsheets do:
+ * references move with their cells, ranges grow or shrink, and a reference to a deleted cell becomes #REF!.
+ * Text inside double quotes is left alone.
+ */
+export function shiftFormulaReferences(formula: string, axis: ShiftAxis, index: number, shift: number): string {
+	let result = ''
+	let i = 0
+	while (i < formula.length) {
+		const ch = formula[i]
+		if (ch === '"') {
+			const close = formula.indexOf('"', i + 1)
+			const end = close === -1 ? formula.length : close + 1
+			result += formula.slice(i, end)
+			i = end
+			continue
+		}
+		const before = i > 0 ? formula[i - 1] : ''
+		REF_PATTERN.lastIndex = i
+		const m = /[A-Za-z0-9_.]/.test(before) ? null : REF_PATTERN.exec(formula)
+		if (!m) {
+			result += ch
+			i++
+			continue
+		}
+		i = REF_PATTERN.lastIndex
+		const ref = (d1: string, col: string, d2: string, row: string) => ({d1, col: columnIndex(col.toUpperCase()), d2, row: Number(row) - 1})
+		const start = ref(m[1], m[2], m[3], m[4])
+		const end = m[5] ? ref(m[6], m[7], m[8], m[9]) : null
+		const key = axis === 'rows' ? 'row' : 'col'
+		const write = (r: {d1: string, col: number, d2: string, row: number}) => `${r.d1}${columnLetters(r.col)}${r.d2}${r.row + 1}`
+		if (!end) {
+			const moved = shiftPosition(start[key], index, shift)
+			result += moved === null ? '#REF!' : write({...start, [key]: moved})
+			continue
+		}
+		let from = Math.min(start[key], end[key]), to = Math.max(start[key], end[key])
+		if (shift > 0) {
+			from = shiftPosition(from, index, shift) as number
+			to = shiftPosition(to, index, shift) as number
+		} else {
+			const removedEnd = index - shift
+			from = from >= removedEnd ? from + shift : Math.min(from, index)
+			to = to >= removedEnd ? to + shift : Math.min(to, index - 1)
+		}
+		result += to < from ? '#REF!' : `${write({...start, [key]: from})}:${write({...end, [key]: to})}`
+	}
+	return result
+}

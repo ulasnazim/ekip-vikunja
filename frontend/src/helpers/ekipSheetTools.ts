@@ -1,5 +1,7 @@
 // Ekip: pure helpers behind the shared sheet's right-click menu, kept apart from the grid so they can be tested.
 
+import {shiftFormulaReferences, type ShiftAxis} from './ekipFormula'
+
 export interface CellEdit {
 	row: number
 	col: number
@@ -59,4 +61,28 @@ export function capturedValues(data: string[][], axis: 'rows' | 'columns', index
 		if (position >= index && position < index + count && (value ?? '') !== '') kept.push({row: r, col: c, value})
 	}))
 	return kept
+}
+
+/**
+ * The edits that keep formulas pointing at the same cells after rows or columns are inserted (shift > 0) or
+ * deleted (shift < 0) at `index`, addressed at each formula's position after the change.
+ */
+export function formulaEditsAfterShift(data: string[][], axis: ShiftAxis, index: number, shift: number): CellEdit[] {
+	const edits: CellEdit[] = []
+	data.forEach((row, r) => row.forEach((value, c) => {
+		if (!value?.startsWith('=')) return
+		const position = axis === 'rows' ? r : c
+		if (shift < 0 && position >= index && position < index - shift) return
+		const moved = position >= index ? position + shift : position
+		const text = shiftFormulaReferences(value, axis, index, shift)
+		if (text !== value) edits.push(axis === 'rows' ? {row: moved, col: c, value: text} : {row: r, col: moved, value: text})
+	}))
+	return edits
+}
+
+/** Every formula as it is now, so an undo can put them back after their references were rewritten. */
+export function formulaCells(data: string[][]): CellEdit[] {
+	const cells: CellEdit[] = []
+	data.forEach((row, r) => row.forEach((value, c) => { if (value?.startsWith('=')) cells.push({row: r, col: c, value}) }))
+	return cells
 }

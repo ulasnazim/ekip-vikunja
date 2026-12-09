@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {capturedValues, shiftWidths, sortRowsEdits} from './ekipSheetTools'
+import {capturedValues, formulaEditsAfterShift, shiftWidths, sortRowsEdits} from './ekipSheetTools'
 
 function apply(data: string[][], edits: {row: number, col: number, value: string}[]) {
 	const copy = data.map(r => [...r])
@@ -47,5 +47,18 @@ describe('capturedValues', () => {
 		const data = [['a', 'b'], ['', 'c'], ['d', '']]
 		expect(capturedValues(data, 'rows', 1, 2)).toEqual([{row: 1, col: 1, value: 'c'}, {row: 2, col: 0, value: 'd'}])
 		expect(capturedValues(data, 'columns', 0, 1)).toEqual([{row: 0, col: 0, value: 'a'}, {row: 2, col: 0, value: 'd'}])
+	})
+})
+
+describe('formulaEditsAfterShift', () => {
+	it('rewrites and moves formulas, skipping deleted ones', () => {
+		const data = [['1', ''], ['2', ''], ['3', '=SUM(A1:A3)'], ['', '=A2*2']]
+		expect(formulaEditsAfterShift(data, 'rows', 1, 1)).toEqual([
+			{row: 3, col: 1, value: '=SUM(A1:A4)'}, {row: 4, col: 1, value: '=A3*2'},
+		])
+		expect(formulaEditsAfterShift(data, 'rows', 1, -1)).toEqual([
+			{row: 1, col: 1, value: '=SUM(A1:A2)'}, {row: 2, col: 1, value: '=#REF!*2'},
+		])
+		expect(formulaEditsAfterShift(data, 'rows', 2, -1)).toEqual([], 'a formula in the deleted row goes with it')
 	})
 })

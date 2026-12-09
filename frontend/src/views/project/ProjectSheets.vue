@@ -14,7 +14,7 @@ import {projectQuery} from '@/client/queries/projects'
 import {useBaseStore} from '@/stores/base'
 import {formatDateSince} from '@/helpers/time/formatDate'
 import {displayFormulaValue, evaluateFormula} from '@/helpers/ekipFormula'
-import {capturedValues, shiftWidths, sortRowsEdits, type CellEdit} from '@/helpers/ekipSheetTools'
+import {capturedValues, formulaCells, formulaEditsAfterShift, shiftWidths, sortRowsEdits, type CellEdit} from '@/helpers/ekipSheetTools'
 import {
 	cellName, changeStructure, createSheet, deleteSheet, getHistory, getSheet, listSheets, parseMeta, saveCells, updateSheet,
 	type EkipSheet, type EkipSheetChange, type EkipSheetStructureOp, type EkipSheetUser,
@@ -351,10 +351,15 @@ async function structure(op: EkipSheetStructureOp, index: number, count: number,
 	const sheetId = active.value.id
 	const columns = op.endsWith('columns')
 	const deleting = op.startsWith('delete')
-	const kept = deleting ? capturedValues(gridData(), columns ? 'columns' : 'rows', index, count) : []
+	const data = gridData()
+	const axis = columns ? 'columns' : 'rows'
+	// Undo puts back the deleted values and every formula as it was before its references were rewritten.
+	const kept = deleting ? [...capturedValues(data, axis, index, count), ...formulaCells(data)] : []
+	const formulaEdits = formulaEditsAfterShift(data, axis, index, deleting ? -count : count)
 	await flushNow()
 	try {
 		let sheet = await changeStructure(sheetId, op, index, count)
+		await saveAll(sheetId, formulaEdits)
 		if (columns) {
 			const widths = shiftWidths(parseMeta(sheet.meta).widths ?? {}, index, deleting ? -count : count)
 			sheet = await updateSheet({...sheet, meta: JSON.stringify({...parseMeta(sheet.meta), widths})})

@@ -1,6 +1,6 @@
 import {describe, expect, it, afterEach} from 'vitest'
 
-import {displayFormulaValue, evaluateFormula, FORMULA_CYCLE, FORMULA_DIV0, FORMULA_ERROR} from './ekipFormula'
+import {displayFormulaValue, evaluateFormula, FORMULA_CYCLE, FORMULA_DIV0, FORMULA_ERROR, shiftFormulaReferences} from './ekipFormula'
 
 function sheet(cells: Record<string, string>) {
 	return (row: number, col: number) => cells[`${String.fromCharCode(65 + col)}${row + 1}`] ?? ''
@@ -73,5 +73,26 @@ describe('displayFormulaValue', () => {
 		expect(displayFormulaValue(0.1 + 0.2)).toBe('0.3')
 		expect(displayFormulaValue(true)).toBe('TRUE')
 		expect(displayFormulaValue(Infinity)).toBe(FORMULA_ERROR)
+	})
+})
+
+describe('shiftFormulaReferences', () => {
+	it('moves references and widens ranges on insert', () => {
+		expect(shiftFormulaReferences('=SUM(B2:B4)', 'rows', 2, 1)).toBe('=SUM(B2:B5)')
+		expect(shiftFormulaReferences('=A1+A3', 'rows', 1, 2)).toBe('=A1+A5')
+		expect(shiftFormulaReferences('=A1+C1', 'columns', 1, 1)).toBe('=A1+D1')
+		expect(shiftFormulaReferences('=$B$2*2', 'columns', 0, 1)).toBe('=$C$2*2')
+	})
+
+	it('shrinks ranges and marks deleted cells on delete', () => {
+		expect(shiftFormulaReferences('=SUM(B2:B5)', 'rows', 2, -1)).toBe('=SUM(B2:B4)')
+		expect(shiftFormulaReferences('=SUM(B2:B5)', 'rows', 0, -1)).toBe('=SUM(B1:B4)')
+		expect(shiftFormulaReferences('=B3+1', 'rows', 2, -1)).toBe('=#REF!+1')
+		expect(shiftFormulaReferences('=SUM(B3:B4)', 'rows', 2, -2)).toBe('=SUM(#REF!)')
+		expect(evaluateFormula('=#REF!+1', () => '')).toBe(FORMULA_ERROR)
+	})
+
+	it('leaves text and function names alone', () => {
+		expect(shiftFormulaReferences('=IF(A2>1,"A2 ok",LOG10(A2))', 'rows', 0, 1)).toBe('=IF(A3>1,"A2 ok",LOG10(A3))')
 	})
 })
