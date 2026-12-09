@@ -1,6 +1,6 @@
 // Ekip: pure helpers behind the shared sheet's right-click menu, kept apart from the grid so they can be tested.
 
-import {shiftFormulaReferences, type ShiftAxis} from './ekipFormula'
+import {parseSheetNumber, shiftFormulaReferences, type ShiftAxis} from './ekipFormula'
 
 export interface CellEdit {
 	row: number
@@ -9,15 +9,6 @@ export interface CellEdit {
 }
 
 const collator = new Intl.Collator('tr', {numeric: true, sensitivity: 'base'})
-
-// Reads "1.200", "1.200,50", "2,5" and "2.5" as numbers; anything else is text.
-function asNumber(value: string): number | null {
-	let text = value.trim()
-	if (text.includes(',')) text = text.replace(/\./g, '').replace(',', '.')
-	else if (/^-?\d{1,3}(\.\d{3})+$/.test(text)) text = text.replace(/\./g, '')
-	if (!/^-?\d+(\.\d+)?$/.test(text)) return null
-	return Number(text)
-}
 
 /**
  * Sorts the sheet's rows by one column and returns the cell edits that produce the new order. Empty rows stay at the
@@ -31,7 +22,7 @@ export function sortRowsEdits(data: string[][], col: number, descending: boolean
 	const sorted = [...rows].sort((a, b) => {
 		const x = a[col] ?? '', y = b[col] ?? ''
 		if (x === '' || y === '') return x === y ? 0 : x === '' ? 1 : -1
-		const nx = asNumber(x), ny = asNumber(y)
+		const nx = parseSheetNumber(x), ny = parseSheetNumber(y)
 		const order = nx !== null && ny !== null ? nx - ny : collator.compare(x, y)
 		return descending ? -order : order
 	})

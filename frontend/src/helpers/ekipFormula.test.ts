@@ -23,6 +23,7 @@ describe('evaluateFormula', () => {
 		expect(evaluateFormula('=50%', read)).toBe(0.5)
 		expect(evaluateFormula('=COUNT(A1:B1)', read)).toBe(1)
 		expect(evaluateFormula('=COUNTA(A1:B1)', read)).toBe(2)
+		expect(evaluateFormula('=SUM(C1:C4)', sheet({C1: '1.200', C2: '2,5', C3: '0.5', C4: '1.200,50'}))).toBe(2403.5)
 	})
 
 	it('handles text, comparisons and IF', () => {

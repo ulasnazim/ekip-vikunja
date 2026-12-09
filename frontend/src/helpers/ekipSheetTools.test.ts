@@ -59,6 +59,6 @@ describe('formulaEditsAfterShift', () => {
 		expect(formulaEditsAfterShift(data, 'rows', 1, -1)).toEqual([
 			{row: 1, col: 1, value: '=SUM(A1:A2)'}, {row: 2, col: 1, value: '=#REF!*2'},
 		])
-		expect(formulaEditsAfterShift(data, 'rows', 2, -1)).toEqual([], 'a formula in the deleted row goes with it')
+		expect(formulaEditsAfterShift(data, 'rows', 2, -1)).toEqual([])
 	})
 })

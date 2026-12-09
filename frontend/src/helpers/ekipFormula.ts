@@ -185,18 +185,29 @@ function parse(tokens: Token[]): Node {
 	return tree
 }
 
+/**
+ * Reads cell text as a number the way people type it here: "1.200" and "1.200,50" (Turkish), "2,5" and "2.5".
+ * Returns null for anything that is not a number.
+ */
+export function parseSheetNumber(value: string): number | null {
+	let text = value.trim()
+	if (text.includes(',')) text = text.replace(/\./g, '').replace(',', '.')
+	else if (/^-?\d{1,3}(\.\d{3})+$/.test(text)) text = text.replace(/\./g, '')
+	if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(text)) return null
+	return Number(text)
+}
+
 const toNumber = (v: FormulaValue): number => {
 	if (typeof v === 'number') return v
 	if (typeof v === 'boolean') return v ? 1 : 0
-	const text = v.trim().replace(',', '.')
-	if (text === '') return 0
-	const n = Number(text)
-	if (Number.isNaN(n)) throw new FormulaError(FORMULA_ERROR)
+	if (v.trim() === '') return 0
+	const n = parseSheetNumber(v)
+	if (n === null) throw new FormulaError(FORMULA_ERROR)
 	return n
 }
 const toText = (v: FormulaValue): string => typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v)
 const toBool = (v: FormulaValue): boolean => typeof v === 'boolean' ? v : toNumber(v) !== 0
-const numericOnly = (values: FormulaValue[]) => values.filter(v => typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v.trim().replace(',', '.'))))).map(toNumber)
+const numericOnly = (values: FormulaValue[]) => values.filter(v => typeof v === 'number' || (typeof v === 'string' && parseSheetNumber(v) !== null)).map(toNumber)
 
 // Each function receives its arguments already evaluated; a range argument arrives as a list.
 type Arg = FormulaValue | FormulaValue[]
