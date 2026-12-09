@@ -117,14 +117,6 @@
 							editComment(taskId)
 						}"
 					/>
-					<Reactions 
-						:model-value="c.reactions"
-						class="mbs-2 d-print-none"
-						entity-kind="comments"
-						:entity-id="c.id"
-						:task-id="taskId"
-						:disabled="!canWrite"
-					/>
 				</div>
 			</div>
 
@@ -243,7 +235,6 @@ import {clearEditorDraft} from '@/helpers/editorDraftStorage'
 import {getDisplayName} from '@/helpers/user'
 import {useConfigStore} from '@/stores/config'
 import {useAuthStore} from '@/stores/auth'
-import Reactions from '@/components/input/Reactions.vue'
 import {useCopyToClipboard} from '@/composables/useCopyToClipboard'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import {commentReplyContextKey, scrollAndHighlightComment} from '@/components/tasks/partials/commentReplyContext'

@@ -369,14 +369,7 @@
 						/>
 					</div>
 					
-					<!-- Reactions -->
-					<Reactions
-						:model-value="task.reactions"
-						entity-kind="tasks"
-						:entity-id="task.id"
-						class="details d-print-none"
-						:disabled="!canWrite"
-					/>
+					<!-- Ekip: reactions are switched off for this team. -->
 
 					<!-- Attachments -->
 					<div
@@ -694,7 +687,6 @@ import TaskSubscription from '@/components/misc/Subscription.vue'
 import CustomTransition from '@/components/misc/CustomTransition.vue'
 import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
 import BucketSelect from '@/components/tasks/partials/BucketSelect.vue'
-import Reactions from '@/components/input/Reactions.vue'
 
 import {getProjectTitle} from '@/helpers/getProjectTitle'
 import {getDefaultProjectView, getProjectViewId} from '@/helpers/projectView'

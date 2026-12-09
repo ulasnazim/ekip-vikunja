@@ -1901,6 +1901,9 @@
     "projectInTrashByYou": "This project is in the trash. You deleted it {since}."
   },
   "ekip": {
+		"projects": {
+			"subProjectsOf": "Sub-projects of {name}"
+		},
     "sheets": {
       "tab": "Sheets",
       "title": "Sheets",

@@ -1844,6 +1844,9 @@
 		"projectInTrashByYou": "Bu proje çöp kutusunda. Siz sildiniz, {since}."
 	},
 	"ekip": {
+		"projects": {
+			"subProjectsOf": "{name} alt projeleri"
+		},
 		"sheets": {
 			"tab": "Sayfalar",
 			"title": "Sayfalar",
