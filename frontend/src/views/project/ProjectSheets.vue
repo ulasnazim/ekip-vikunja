@@ -65,6 +65,9 @@ let pollTimer: number | undefined
 let saveTimer: number | undefined
 let saving = false
 const pending = new Map<string, {row: number, col: number, value: string}>()
+// Opening a sheet waits on the network; when a newer open starts meanwhile (a route change during the first load),
+// only the newest may draw, otherwise two grids end up stacked in the same box.
+let openGeneration = 0
 
 async function loadSheets() {
 	loading.value = true
@@ -122,7 +125,9 @@ function refreshFormulas() {
 }
 
 async function openSheet(sheet: EkipSheet | null) {
+	const generation = ++openGeneration
 	await flushNow()
+	if (generation !== openGeneration) return
 	destroyGrid()
 	stopPolling()
 	active.value = sheet
@@ -131,6 +136,7 @@ async function openSheet(sheet: EkipSheet | null) {
 	historyCell.value = null
 	if (!sheet) return
 	const {sheet: fresh, cells, can_write} = await getSheet(sheet.id)
+	if (generation !== openGeneration) return
 	active.value = fresh
 	canWrite.value = can_write
 	lastRevision = fresh.revision
@@ -140,7 +146,9 @@ async function openSheet(sheet: EkipSheet | null) {
 	}
 	const widths = parseMeta(fresh.meta).widths ?? {}
 	await nextTick()
-	if (!gridEl.value) return
+	if (generation !== openGeneration || !gridEl.value) return
+	destroyGrid()
+	gridEl.value.replaceChildren()
 	const created = jspreadsheet(gridEl.value, {
 		worksheets: [{
 			data,
@@ -577,6 +585,8 @@ onBeforeUnmount(() => {
 	&.has-history { grid-template-columns: minmax(0, 1fr) 300px; }
 }
 .sheets__grid { min-inline-size: 0; background: #fff; border-radius: 12px; border: 1px solid rgba(15, 23, 42, .12); overflow: hidden; }
+// Sheets are switched with our own tabs above; the library's single "Sheet1" tab strip only takes space.
+.sheets__grid :deep(.jtabs-headers-container) { display: none; }
 .sheets__history {
 	background: rgba(255, 255, 255, .9); border: 1px solid rgba(15, 23, 42, .12); border-radius: 14px; padding: 12px 14px;
 	max-block-size: calc(100vh - 290px); overflow: auto;
