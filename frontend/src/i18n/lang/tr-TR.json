@@ -1869,6 +1869,10 @@
 			"emptyCanWrite": "Bu projede henüz sayfa yok. Üstteki “Yeni sayfa” ile ilkini oluşturun.",
 			"search": "Ara",
 			"noMatches": "Eşleşen satır yok",
+			"zoom": "Yakınlaştırma",
+			"zoomIn": "Yakınlaştır",
+			"zoomOut": "Uzaklaştır",
+			"zoomReset": "%100'e dön",
 			"menu": {
 				"copy": "Kopyala",
 				"cut": "Kes",

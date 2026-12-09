@@ -57,6 +57,41 @@ const historyOpen = ref(false)
 const undoDelete = ref<{sheetId: number, label: string, run: () => Promise<void>} | null>(null)
 let undoTimer: number | undefined
 const notice = ref('')
+
+// Zoom is a personal view setting, remembered in this browser only.
+const ZOOM_STEPS = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200]
+const ZOOM_KEY = 'ekip.sheets.zoom'
+function readZoom(): number {
+	try {
+		const saved = Number(localStorage.getItem(ZOOM_KEY))
+		return ZOOM_STEPS.includes(saved) ? saved : 100
+	} catch {
+		return 100
+	}
+}
+const zoom = ref(readZoom())
+function setZoom(value: number) {
+	zoom.value = value
+	try {
+		localStorage.setItem(ZOOM_KEY, String(value))
+	} catch {
+		// Private windows may refuse storage; the zoom then lasts until the page closes.
+	}
+}
+function stepZoom(direction: 1 | -1) {
+	const next = ZOOM_STEPS[ZOOM_STEPS.indexOf(zoom.value) + direction]
+	if (next) setZoom(next)
+}
+// Ctrl + mouse wheel over the sheet zooms the sheet rather than the whole page, as in spreadsheet programs.
+function onGridWheel(event: WheelEvent) {
+	if (!event.ctrlKey) return
+	event.preventDefault()
+	stepZoom(event.deltaY < 0 ? 1 : -1)
+}
+watch(gridEl, (el, old) => {
+	old?.removeEventListener('wheel', onGridWheel)
+	el?.addEventListener('wheel', onGridWheel, {passive: false})
+})
 const historyCell = ref<{row: number, col: number} | null>(null)
 const history = ref<EkipSheetChange[]>([])
 const historyUsers = ref<Record<string, EkipSheetUser>>({})
@@ -571,6 +606,36 @@ onBeforeUnmount(() => {
 					v-if="active"
 					class="sheets__actions"
 				>
+					<div
+						class="sheets__zoom"
+						role="group"
+						:aria-label="$t('ekip.sheets.zoom')"
+					>
+						<button
+							type="button"
+							:disabled="zoom === ZOOM_STEPS[0]"
+							:aria-label="$t('ekip.sheets.zoomOut')"
+							@click="stepZoom(-1)"
+						>
+							−
+						</button>
+						<button
+							type="button"
+							class="sheets__zoom-value"
+							:title="$t('ekip.sheets.zoomReset')"
+							@click="setZoom(100)"
+						>
+							{{ zoom }}%
+						</button>
+						<button
+							type="button"
+							:disabled="zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]"
+							:aria-label="$t('ekip.sheets.zoomIn')"
+							@click="stepZoom(1)"
+						>
+							+
+						</button>
+					</div>
 					<span
 						class="sheets__status"
 						:class="`is-${status}`"
@@ -676,6 +741,7 @@ onBeforeUnmount(() => {
 				<div
 					ref="gridEl"
 					class="sheets__grid"
+					:style="{'--sheet-zoom': zoom / 100}"
 				/>
 				<aside
 					v-if="historyOpen"
@@ -749,6 +815,16 @@ onBeforeUnmount(() => {
 .sheets__grid { min-inline-size: 0; background: #fff; border-radius: 12px; border: 1px solid rgba(15, 23, 42, .12); overflow: hidden; }
 // Sheets are switched with our own tabs above; the library's single "Sheet1" tab strip only takes space.
 .sheets__grid :deep(.jtabs-headers-container) { display: none; }
+// Zooming scales the grid itself; the scroll area is resized back so it still ends at the bottom of the screen.
+.sheets__grid :deep(.jtabs-content) { zoom: var(--sheet-zoom, 1); }
+.sheets__grid :deep(.jss_content) { max-block-size: calc((100vh - 290px) / var(--sheet-zoom, 1)) !important; }
+.sheets__zoom { display: inline-flex; align-items: center; border: 1px solid rgba(15, 23, 42, .14); border-radius: 999px;
+	background: #fff; overflow: hidden;
+	button { border: 0; background: none; min-inline-size: 30px; block-size: 30px; font-size: 1rem; cursor: pointer; color: var(--grey-700); }
+	button:hover:not(:disabled) { background: rgba(15, 23, 42, .06); }
+	button:disabled { opacity: .35; cursor: default; }
+	.sheets__zoom-value { font-size: .8rem; font-weight: 600; min-inline-size: 50px; }
+}
 .sheets__history {
 	background: rgba(255, 255, 255, .9); border: 1px solid rgba(15, 23, 42, .12); border-radius: 14px; padding: 12px 14px;
 	max-block-size: calc(100vh - 290px); overflow: auto;
