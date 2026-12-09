@@ -1901,6 +1901,13 @@
     "projectInTrashByYou": "This project is in the trash. You deleted it {since}."
   },
   "ekip": {
+		"auth": {
+			"tag": "TEAM WORKSPACE",
+			"line1": "Tasks.",
+			"line2": "Sheets.",
+			"line3": "One place.",
+			"lead": "The teams' work, to-dos and shared sheets live here; everyone sees who has what."
+		},
 		"addTask": {
 			"people": "People",
 			"noPeople": "Nobody in this project yet.",

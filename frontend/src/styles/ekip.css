@@ -274,3 +274,6 @@ html[lang^="tr"] .menu-container nav.menu:not(.top-menu)::before{content:"PROJEL
 .menu-container .list-menu .list-menu .project-menu-title{font-weight:500;font-size:.86rem;color:#4b5563}
 .menu-container .list-menu>.menu-list{background:rgba(15,23,42,.035);border-radius:10px;margin-inline:4px 8px}
 .menu-container .list-menu .list-menu .color-bubble{width:9px!important;height:9px!important}
+
+/* Ekip: the Nazım & Co globe before the "Ekip" wordmark in the app header. */
+.logo-link,.menu-container a.logo{background:url('../assets/ekip/nazim-globe.png') no-repeat left center/26px 26px;padding-left:36px!important}

@@ -1844,6 +1844,13 @@
 		"projectInTrashByYou": "Bu proje çöp kutusunda. Siz sildiniz, {since}."
 	},
 	"ekip": {
+		"auth": {
+			"tag": "EKİP ÇALIŞMA ALANI",
+			"line1": "Görevler.",
+			"line2": "Tablolar.",
+			"line3": "Tek yerde.",
+			"lead": "Ekiplerin işleri, yapılacakları ve ortak tabloları burada; herkes neyin kimde olduğunu görür."
+		},
 		"addTask": {
 			"people": "Kişi",
 			"noPeople": "Bu projede kimse yok.",

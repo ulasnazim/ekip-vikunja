@@ -1,21 +1,33 @@
 <template>
+	<!-- Ekip: sign-in pages in the Navilo style, with the Nazım & Co globe. -->
 	<div class="no-auth-wrapper">
-		<Logo
-			class="logo"
-			width="200"
-			height="58"
-		/>
-		<div class="noauth-container">
-			<section
-				class="image"
-				:class="{ 'has-message': motd !== '' }"
+		<header class="ekip-auth__brand">
+			<img
+				src="@/assets/ekip/nazim-globe.png"
+				alt=""
+				class="ekip-auth__globe"
+				width="40"
+				height="40"
 			>
-				<Message v-if="motd !== ''">
+			<span class="ekip-auth__word">Ekip<i>.</i></span>
+		</header>
+		<div class="noauth-container">
+			<section class="ekip-auth__intro">
+				<p class="ekip-auth__tag">
+					<span class="ekip-auth__dot" />NAZIM &amp; CO · {{ $t('ekip.auth.tag') }}
+				</p>
+				<h1 class="ekip-auth__headline">
+					{{ $t('ekip.auth.line1') }}<br>{{ $t('ekip.auth.line2') }}<br><mark>{{ $t('ekip.auth.line3') }}</mark>
+				</h1>
+				<p class="ekip-auth__lead">
+					{{ $t('ekip.auth.lead') }}
+				</p>
+				<Message
+					v-if="motd !== ''"
+					class="ekip-auth__motd"
+				>
 					{{ motd }}
 				</Message>
-				<h2 class="image-title">
-					{{ $t("misc.welcomeBack") }}
-				</h2>
 			</section>
 			<main
 				id="main-content"
@@ -29,13 +41,6 @@
 					>
 						{{ title }}
 					</h2>
-					<ApiConfig v-if="shouldShowApiConfig" />
-					<Message
-						v-if="motd !== ''"
-						class="is-hidden-tablet mbe-4"
-					>
-						{{ motd }}
-					</Message>
 					<slot />
 				</div>
 				<Legal />
@@ -49,27 +54,17 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
-import Logo from '@/components/home/Logo.vue'
 import Message from '@/components/misc/Message.vue'
 import Legal from '@/components/misc/Legal.vue'
-import ApiConfig from '@/components/misc/ApiConfig.vue'
 
 import { useTitle } from '@/composables/useTitle'
 import { useConfigStore } from '@/stores/config'
-import { isDesktopApp } from '@/helpers/desktopAuth'
 
-const props = withDefaults(
-	defineProps<{
-		showApiConfig?: boolean;
-	}>(),
-	{
-		showApiConfig: false,
-	},
-)
+// Ekip: the API address switcher is not offered; the prop stays so callers keep working.
+defineProps<{
+	showApiConfig?: boolean;
+}>()
 
-const isDesktop = isDesktopApp()
-const hasStoredApiUrl = isDesktop && localStorage.getItem('API_URL') !== null
-const shouldShowApiConfig = computed(() => props.showApiConfig && (!isDesktop || hasStoredApiUrl))
 
 const configStore = useConfigStore()
 const motd = computed(() => configStore.motd)
@@ -83,99 +78,71 @@ useTitle(() => title.value)
 </script>
 
 <style lang="scss" scoped>
+@import '@/assets/ekip/fonts.css';
+
 .no-auth-wrapper {
-	background: var(--site-background) url("@/assets/llama.svg?url") no-repeat
-		fixed bottom left;
+	--paper: #eff0ec; --ink: #15161a; --muted: #697079; --line: #e3e4df; --accent: #dd8a1c; --accent-ink: #1b1404;
 	min-block-size: 100vh;
+	padding: 28px max(20px, env(safe-area-inset-left)) 48px;
+	background:
+		radial-gradient(900px 520px at 88% 0%, rgba(221, 138, 28, .16), transparent 62%),
+		radial-gradient(700px 500px at 0% 100%, rgba(30, 143, 225, .07), transparent 60%),
+		var(--paper) !important;
+	color: var(--ink);
+	font-family: 'Hanken Grotesk', system-ui, sans-serif;
 	display: flex;
 	flex-direction: column;
-	place-items: center;
-
-	@media screen and (max-width: $fullhd) {
-		padding-block-end: 15rem;
-	}
+	align-items: center;
 }
+
+.ekip-auth__brand { inline-size: 100%; max-inline-size: 1120px; display: flex; align-items: center; gap: 12px; margin-block-end: 6vh; }
+.ekip-auth__globe { inline-size: 40px; block-size: 40px; border-radius: 50%; box-shadow: 0 6px 16px rgba(192, 57, 43, .25); }
+.ekip-auth__word { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; font-size: 1.7rem; letter-spacing: -.04em;
+	i { color: var(--accent); font-style: normal; } }
 
 .noauth-container {
-	max-inline-size: $desktop;
 	inline-size: 100%;
-	min-block-size: 60vh;
-	display: flex;
-	background-color: var(--white);
-	box-shadow: var(--shadow-md);
-	overflow: hidden;
-
-	@media screen and (min-width: $desktop) {
-		border-radius: $radius;
-	}
+	max-inline-size: 1120px;
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(320px, 440px);
+	gap: clamp(24px, 6vw, 88px);
+	align-items: center;
+	@media (max-width: 900px) { grid-template-columns: minmax(0, 1fr); }
 }
 
-.image {
-	inline-size: 50%;
-	padding: 1rem;
-	display: flex;
-	flex-direction: column;
-	justify-content: flex-end;
-
-	@media screen and (max-width: $tablet) {
-		display: none;
-	}
-
-	@media screen and (min-width: $tablet) {
-		background: url("@/assets/no-auth-image.jpg") no-repeat bottom/cover;
-		position: relative;
-
-		&.has-message {
-			justify-content: space-between;
-		}
-
-		// Darken mainly the lower part of the photo where the white heading sits so
-		// the text keeps a reliable contrast ratio across the whole image.
-		&::before {
-			content: "";
-			position: absolute;
-			inset-block-start: 0;
-			inset-inline-start: 0;
-			inset-inline-end: 0;
-			inset-block-end: 0;
-			background-image: linear-gradient(
-				to top,
-				rgba(0, 0, 0, 0.7) 0%,
-				rgba(0, 0, 0, 0.4) 35%,
-				rgba(0, 0, 0, 0.15) 100%
-			);
-		}
-
-		> * {
-			position: relative;
-		}
-	}
+.ekip-auth__tag { display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; background: #fff;
+	border: 1px solid var(--line); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .78rem; letter-spacing: .14em; margin: 0 0 24px; }
+.ekip-auth__dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: #1c9b57; }
+.ekip-auth__headline {
+	font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; letter-spacing: -.055em; line-height: .98;
+	font-size: clamp(2.6rem, 6vw, 5rem); margin: 0 0 22px; color: var(--ink);
+	mark { background: linear-gradient(transparent 58%, rgba(221, 138, 28, .28) 58%); color: inherit; padding-inline: 2px; }
 }
+.ekip-auth__lead { font-size: 1.15rem; line-height: 1.6; color: #3d424a; max-inline-size: 30rem; margin: 0; }
+.ekip-auth__motd { margin-block-start: 20px; }
+@media (max-width: 900px) { .ekip-auth__headline { font-size: 2.4rem; } .ekip-auth__lead { display: none; } }
 
 .content {
+	background: #fff;
+	border: 1px solid var(--line);
+	border-radius: 22px;
+	padding: 32px 30px 22px;
+	box-shadow: 0 30px 60px -30px rgba(21, 22, 26, .28);
 	display: flex;
-	justify-content: space-between;
 	flex-direction: column;
-	padding: 2rem 2rem 1.5rem;
-
-	@media screen and (max-width: $desktop) {
-		inline-size: 100%;
-		max-inline-size: 450px;
-		margin-inline: auto;
-	}
-
-	@media screen and (min-width: $desktop) {
-		inline-size: 50%;
-	}
+	justify-content: space-between;
+	gap: 18px;
+	min-inline-size: 0;
 }
+.title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; letter-spacing: -.03em; font-size: 1.8rem;
+	color: var(--ink) !important; margin-block-end: 18px !important; }
 
-.logo {
-	max-inline-size: 100%;
-	margin: 1rem 0;
-}
-
-.image-title {
-	color: hsl(0deg, 0%, 100%);
-	font-size: 2.5rem;
-}
+.content :deep(.input) { block-size: 46px; border-radius: 12px !important; border-color: var(--line) !important; background: #fafaf8 !important;
+	font-family: inherit; font-size: 1rem; }
+.content :deep(.input:focus) { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(221, 138, 28, .18) !important; }
+.content :deep(.label) { font-family: inherit; color: var(--ink) !important; font-weight: 600; }
+.content :deep(.button.is-primary) { background: var(--accent) !important; color: var(--accent-ink) !important; border: 0 !important;
+	border-radius: 12px !important; block-size: 46px; padding-inline: 26px; font-weight: 700; font-size: 1rem; box-shadow: 0 10px 22px -10px rgba(221, 138, 28, .9) !important; }
+.content :deep(.button.is-primary:hover) { filter: brightness(1.04); }
+.content :deep(a) { color: #9a5b0b; }
 </style>
