@@ -1867,6 +1867,8 @@
 			"loadError": "Sayfalar yüklenemedi. Sayfayı yenileyin.",
 			"empty": "Bu projede henüz sayfa yok.",
 			"emptyCanWrite": "Bu projede henüz sayfa yok. Üstteki “Yeni sayfa” ile ilkini oluşturun.",
+			"search": "Ara",
+			"noMatches": "Eşleşen satır yok",
 			"menu": {
 				"copy": "Kopyala",
 				"cut": "Kes",

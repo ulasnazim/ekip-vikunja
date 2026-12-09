@@ -1924,6 +1924,8 @@
       "loadError": "Sheets could not be loaded. Reload the page.",
       "empty": "This project has no sheets yet.",
       "emptyCanWrite": "This project has no sheets yet. Create the first one with “New sheet” above.",
+			"search": "Search",
+			"noMatches": "No matching rows",
 			"menu": {
 				"copy": "Copy",
 				"cut": "Cut",

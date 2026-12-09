@@ -154,6 +154,8 @@ async function openSheet(sheet: EkipSheet | null) {
 	if (generation !== openGeneration || !gridEl.value) return
 	destroyGrid()
 	gridEl.value.replaceChildren()
+	// The library builds its own labels (search box, empty filter result) when the grid is created.
+	jspreadsheet.setDictionary({Search: t('ekip.sheets.search'), 'No records found': t('ekip.sheets.noMatches')})
 	const created = jspreadsheet(gridEl.value, {
 		worksheets: [{
 			data,
@@ -765,5 +767,15 @@ onBeforeUnmount(() => {
 @media screen and (max-width: 900px) {
 	.sheets__body.has-history { grid-template-columns: minmax(0, 1fr); }
 	.sheets__history { max-block-size: 360px; }
+}
+</style>
+
+<style lang="scss">
+// The grid's right-click menu is drawn by the library outside this component's scope; its default text is 11px.
+.jcontextmenu {
+	font-size: .9rem;
+	min-inline-size: 240px;
+
+	> div { padding-block: 7px; }
 }
 </style>
