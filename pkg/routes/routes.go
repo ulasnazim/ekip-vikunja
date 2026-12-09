@@ -966,6 +966,15 @@ func registerAPIRoutes(a *echo.Group, noAuthRateLimit, refreshRateLimit echo.Mid
 			return &models.ProjectView{}
 		},
 	}
+	// Ekip: shared sheets
+	a.GET("/projects/:project/ekip-sheets", apiv1.ListEkipSheets)
+	a.PUT("/projects/:project/ekip-sheets", apiv1.CreateEkipSheet)
+	a.GET("/ekip-sheets/:sheet", apiv1.GetEkipSheet)
+	a.POST("/ekip-sheets/:sheet", apiv1.UpdateEkipSheet)
+	a.DELETE("/ekip-sheets/:sheet", apiv1.DeleteEkipSheet)
+	a.POST("/ekip-sheets/:sheet/cells", apiv1.EditEkipSheetCells)
+	a.GET("/ekip-sheets/:sheet/history", apiv1.GetEkipSheetHistory)
+
 	a.GET("/projects/:project/views", projectViewProvider.ReadAllWeb)
 	a.GET("/projects/:project/views/:view", projectViewProvider.ReadOneWeb)
 	a.PUT("/projects/:project/views", projectViewProvider.CreateWeb)
