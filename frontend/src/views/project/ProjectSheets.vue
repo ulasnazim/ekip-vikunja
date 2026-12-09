@@ -713,6 +713,94 @@ onBeforeUnmount(() => {
 					</XButton>
 				</nav>
 				<div
+					v-if="active && canWrite"
+					class="sheets__format"
+					role="toolbar"
+					:aria-label="$t('ekip.sheets.format.label')"
+					@mousedown.stop.prevent
+				>
+					<button
+						v-for="b in ([['bold', 'B'], ['italic', 'I'], ['underline', 'U'], ['strike', 'S']] as const)"
+						:key="b[0]"
+						type="button"
+						:class="[`is-${b[0]}`, {'is-on': currentFormat[b[0]]}]"
+						:title="$t(`ekip.sheets.format.${b[0]}`)"
+						:aria-pressed="!!currentFormat[b[0]]"
+						@click="toggleFormat(b[0])"
+					>
+						{{ b[1] }}
+					</button>
+					<span class="sheets__format-sep" />
+					<button
+						v-for="a in (['l', 'c', 'r'] as const)"
+						:key="a"
+						type="button"
+						:class="{'is-on': currentFormat.align === a}"
+						:title="$t(`ekip.sheets.format.align_${a}`)"
+						:aria-pressed="currentFormat.align === a"
+						@click="setAlign(a)"
+					>
+						<span
+							class="sheets__align-icon"
+							:class="`is-${a}`"
+						><i /><i /><i /></span>
+					</button>
+					<span class="sheets__format-sep" />
+					<div
+						v-for="kind in (['color', 'fill'] as const)"
+						:key="kind"
+						class="sheets__palette"
+					>
+						<button
+							type="button"
+							:title="$t(`ekip.sheets.format.${kind}`)"
+							:aria-expanded="openPalette === kind"
+							@click="openPalette = openPalette === kind ? '' : kind"
+						>
+							<span
+								v-if="kind === 'color'"
+								class="sheets__color-a"
+								:style="{borderColor: currentFormat.color ?? '#111827'}"
+							>A</span>
+							<span
+								v-else
+								class="sheets__fill-icon"
+								:style="{background: currentFormat.fill ?? '#fff3bf'}"
+							/>
+						</button>
+						<div
+							v-if="openPalette === kind"
+							class="sheets__swatches"
+						>
+							<button
+								v-for="hex in (kind === 'color' ? PALETTE : FILLS)"
+								:key="hex"
+								type="button"
+								class="sheets__swatch"
+								:style="{background: hex}"
+								:aria-label="hex"
+								@click="setColor(kind, hex); openPalette = ''"
+							/>
+							<button
+								type="button"
+								class="sheets__swatch-none"
+								@click="setColor(kind, undefined); openPalette = ''"
+							>
+								{{ $t('ekip.sheets.format.none') }}
+							</button>
+						</div>
+					</div>
+					<span class="sheets__format-sep" />
+					<button
+						type="button"
+						class="sheets__format-clear"
+						:title="$t('ekip.sheets.format.clear')"
+						@click="clearFormat()"
+					>
+						{{ $t('ekip.sheets.format.clear') }}
+					</button>
+				</div>
+				<div
 					v-if="active"
 					class="sheets__actions"
 				>
@@ -791,26 +879,30 @@ onBeforeUnmount(() => {
 							v-else
 							variant="tertiary"
 							icon="pen"
+							class="sheets__icon-button"
+							:title="$t('ekip.sheets.rename')"
+							:aria-label="$t('ekip.sheets.rename')"
 							@click="renaming = true; renameTitle = active.title"
-						>
-							{{ $t('ekip.sheets.rename') }}
-						</XButton>
+						/>
 						<XButton
 							variant="tertiary"
 							icon="plus"
+							class="sheets__icon-button"
+							:title="$t('ekip.sheets.addRows')"
+							:aria-label="$t('ekip.sheets.addRows')"
 							@click="addRows"
 						>
-							{{ $t('ekip.sheets.addRows') }}
+							20
 						</XButton>
 						<XButton
 							v-if="!confirmDelete"
 							variant="tertiary"
 							icon="trash-alt"
-							class="sheets__delete"
+							class="sheets__delete sheets__icon-button"
+							:title="$t('ekip.sheets.delete')"
+							:aria-label="$t('ekip.sheets.delete')"
 							@click="confirmDelete = true"
-						>
-							{{ $t('ekip.sheets.delete') }}
-						</XButton>
+						/>
 						<XButton
 							v-else
 							variant="primary"
@@ -823,10 +915,11 @@ onBeforeUnmount(() => {
 					<XButton
 						:variant="historyOpen ? 'primary' : 'secondary'"
 						icon="history"
+						class="sheets__icon-button"
+						:title="$t('ekip.sheets.history')"
+						:aria-label="$t('ekip.sheets.history')"
 						@click="toggleHistory"
-					>
-						{{ $t('ekip.sheets.history') }}
-					</XButton>
+					/>
 				</div>
 			</div>
 
@@ -841,95 +934,6 @@ onBeforeUnmount(() => {
 				class="sheets__empty"
 			>
 				<p>{{ canWrite ? $t('ekip.sheets.emptyCanWrite') : $t('ekip.sheets.empty') }}</p>
-			</div>
-
-			<div
-				v-if="active && canWrite"
-				class="sheets__format"
-				role="toolbar"
-				:aria-label="$t('ekip.sheets.format.label')"
-				@mousedown.stop.prevent
-			>
-				<button
-					v-for="b in ([['bold', 'B'], ['italic', 'I'], ['underline', 'U'], ['strike', 'S']] as const)"
-					:key="b[0]"
-					type="button"
-					:class="[`is-${b[0]}`, {'is-on': currentFormat[b[0]]}]"
-					:title="$t(`ekip.sheets.format.${b[0]}`)"
-					:aria-pressed="!!currentFormat[b[0]]"
-					@click="toggleFormat(b[0])"
-				>
-					{{ b[1] }}
-				</button>
-				<span class="sheets__format-sep" />
-				<button
-					v-for="a in (['l', 'c', 'r'] as const)"
-					:key="a"
-					type="button"
-					:class="{'is-on': currentFormat.align === a}"
-					:title="$t(`ekip.sheets.format.align_${a}`)"
-					:aria-pressed="currentFormat.align === a"
-					@click="setAlign(a)"
-				>
-					<span
-						class="sheets__align-icon"
-						:class="`is-${a}`"
-					><i /><i /><i /></span>
-				</button>
-				<span class="sheets__format-sep" />
-				<div
-					v-for="kind in (['color', 'fill'] as const)"
-					:key="kind"
-					class="sheets__palette"
-				>
-					<button
-						type="button"
-						:title="$t(`ekip.sheets.format.${kind}`)"
-						:aria-expanded="openPalette === kind"
-						@click="openPalette = openPalette === kind ? '' : kind"
-					>
-						<span
-							v-if="kind === 'color'"
-							class="sheets__color-a"
-							:style="{borderColor: currentFormat.color ?? '#111827'}"
-						>A</span>
-						<span
-							v-else
-							class="sheets__fill-icon"
-							:style="{background: currentFormat.fill ?? '#fff3bf'}"
-						/>
-					</button>
-					<div
-						v-if="openPalette === kind"
-						class="sheets__swatches"
-					>
-						<button
-							v-for="hex in (kind === 'color' ? PALETTE : FILLS)"
-							:key="hex"
-							type="button"
-							class="sheets__swatch"
-							:style="{background: hex}"
-							:aria-label="hex"
-							@click="setColor(kind, hex); openPalette = ''"
-						/>
-						<button
-							type="button"
-							class="sheets__swatch-none"
-							@click="setColor(kind, undefined); openPalette = ''"
-						>
-							{{ $t('ekip.sheets.format.none') }}
-						</button>
-					</div>
-				</div>
-				<span class="sheets__format-sep" />
-				<button
-					type="button"
-					class="sheets__format-clear"
-					:title="$t('ekip.sheets.format.clear')"
-					@click="clearFormat()"
-				>
-					{{ $t('ekip.sheets.format.clear') }}
-				</button>
 			</div>
 
 			<div
@@ -989,18 +993,29 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 .sheets { display: flex; flex-direction: column; gap: 12px; }
-.sheets__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.sheets__tabs, .sheets__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sheets__bar {
+	--bar-h: 34px;
+	display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin-block-end: 12px;
+	@media (max-width: 1100px) { flex-wrap: wrap; }
+	:deep(.button) { block-size: var(--bar-h); min-block-size: var(--bar-h); font-size: .85rem; padding-inline: 12px; }
+}
+// Sheet tabs take what room is left and scroll sideways when there are many.
+.sheets__tabs { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; flex: 1 1 auto; min-inline-size: 0; overflow-x: auto;
+	scrollbar-width: thin; }
+.sheets__actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; flex: none; margin-inline-start: auto; }
+.sheets__icon-button { padding-inline: 10px !important; }
+.sheets__status { min-inline-size: 0 !important; white-space: nowrap; }
 .sheets__tab {
-	padding: 7px 14px; border-radius: 999px; font-weight: 600; font-size: .88rem;
+	flex: none; white-space: nowrap; block-size: var(--bar-h); display: inline-flex; align-items: center;
+	padding: 0 14px; border-radius: 999px; font-weight: 600; font-size: .88rem;
 	color: var(--grey-700); background: rgba(15, 23, 42, .06); border: 1px solid transparent;
 	&:hover { background: rgba(15, 23, 42, .1); }
 	&.is-active { background: #fff; color: var(--primary); border-color: rgba(15, 23, 42, .14); box-shadow: 0 1px 2px rgba(15, 23, 42, .1); }
 }
 .sheets__inline { display: flex; gap: 6px; align-items: center; .input { inline-size: 200px; } }
-.sheets__format { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-block-end: 8px; padding: 4px;
-	background: #fff; border: 1px solid rgba(15, 23, 42, .12); border-radius: 10px; inline-size: fit-content; max-inline-size: 100%;
-	button { border: 0; background: none; min-inline-size: 32px; block-size: 32px; border-radius: 7px; cursor: pointer;
+.sheets__format { display: flex; flex-wrap: nowrap; flex: none; align-items: center; gap: 1px; padding: 1px 3px; block-size: var(--bar-h);
+	background: #fff; border: 1px solid rgba(15, 23, 42, .12); border-radius: 999px;
+	button { border: 0; background: none; min-inline-size: 28px; block-size: 28px; border-radius: 7px; cursor: pointer;
 		font-size: .95rem; color: #1f2937; display: inline-flex; align-items: center; justify-content: center; padding-inline: 6px; }
 	button:hover { background: rgba(15, 23, 42, .06); }
 	button.is-on { background: rgba(37, 99, 235, .14); color: #1d4ed8; }
@@ -1050,7 +1065,8 @@ onBeforeUnmount(() => {
 .sheets__grid.is-zoomed :deep(.jss_corner) { display: none !important; }
 .sheets__zoom { display: inline-flex; align-items: center; border: 1px solid rgba(15, 23, 42, .14); border-radius: 999px;
 	background: #fff; overflow: hidden;
-	button { border: 0; background: none; min-inline-size: 30px; block-size: 30px; font-size: 1rem; cursor: pointer; color: var(--grey-700); }
+	block-size: var(--bar-h); flex: none;
+	button { border: 0; background: none; min-inline-size: 30px; block-size: 100%; font-size: 1rem; cursor: pointer; color: var(--grey-700); }
 	button:hover:not(:disabled) { background: rgba(15, 23, 42, .06); }
 	button:disabled { opacity: .35; cursor: default; }
 	.sheets__zoom-value { font-size: .8rem; font-weight: 600; min-inline-size: 50px; }
