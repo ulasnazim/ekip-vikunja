@@ -1012,8 +1012,8 @@ onBeforeUnmount(() => {
 .sheets__format-sep { inline-size: 1px; block-size: 20px; background: rgba(15, 23, 42, .14); margin-inline: 4px; }
 .sheets__format-clear { font-size: .8rem !important; color: #4b5563 !important; }
 .sheets__align-icon { display: inline-flex; flex-direction: column; gap: 2px; inline-size: 14px;
-	i { display: block; block-size: 2px; background: currentColor; border-radius: 1px; }
-	i:nth-child(2) { inline-size: 70%; }
+	i { display: block; inline-size: 100%; block-size: 2px; background: currentColor; border-radius: 1px; }
+	i:nth-child(2) { inline-size: 60%; }
 	&.is-c { align-items: center; }
 	&.is-r { align-items: flex-end; }
 }
