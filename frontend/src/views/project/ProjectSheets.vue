@@ -742,6 +742,7 @@ onBeforeUnmount(() => {
 					ref="gridEl"
 					class="sheets__grid"
 					:style="{'--sheet-zoom': zoom / 100}"
+					:class="{'is-zoomed': zoom !== 100}"
 				/>
 				<aside
 					v-if="historyOpen"
@@ -818,6 +819,8 @@ onBeforeUnmount(() => {
 // Zooming scales the grid itself; the scroll area is resized back so it still ends at the bottom of the screen.
 .sheets__grid :deep(.jtabs-content) { zoom: var(--sheet-zoom, 1); }
 .sheets__grid :deep(.jss_content) { max-block-size: calc((100vh - 290px) / var(--sheet-zoom, 1)) !important; }
+// The library places the fill handle without knowing about the zoom, so it would float away from the selection.
+.sheets__grid.is-zoomed :deep(.jss_corner) { display: none !important; }
 .sheets__zoom { display: inline-flex; align-items: center; border: 1px solid rgba(15, 23, 42, .14); border-radius: 999px;
 	background: #fff; overflow: hidden;
 	button { border: 0; background: none; min-inline-size: 30px; block-size: 30px; font-size: 1rem; cursor: pointer; color: var(--grey-700); }
