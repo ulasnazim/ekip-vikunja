@@ -14,14 +14,17 @@ export class EkipSheetRequestError extends Error {
 async function request<T>(method: string, path: string, body?: unknown, query?: Record<string, number>): Promise<T> {
 	const url = new URL(`${getApiRootUrl()}/api/v1${path}`, window.location.origin)
 	for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, String(value))
+	const payload = body === undefined ? undefined : JSON.stringify(body)
 	const send = () => fetch(url, {
 		method,
 		credentials: 'include',
+		// Lets a save started while the tab closes still reach the server; browsers cap such requests at 64 KB.
+		keepalive: payload !== undefined && payload.length < 60000,
 		headers: {
 			...(body === undefined ? {} : {'Content-Type': 'application/json'}),
 			...(getToken() ? {Authorization: `Bearer ${getToken()}`} : {}),
 		},
-		body: body === undefined ? undefined : JSON.stringify(body),
+		body: payload,
 	})
 	let response = await send()
 	if (response.status === 401) {

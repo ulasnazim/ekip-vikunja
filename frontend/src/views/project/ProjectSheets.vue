@@ -26,6 +26,8 @@ const props = defineProps<{
 
 const POLL_MS = 3000
 const SAVE_DELAY_MS = 300
+// The server accepts at most this many cell edits per request.
+const MAX_EDITS_PER_SAVE = 1000
 const DEFAULT_WIDTH = 120
 const ROWS_STEP = 20
 
@@ -188,8 +190,8 @@ async function flushNow(): Promise<void> {
 	if (saving || pending.size === 0 || !active.value) return
 	saving = true
 	const sheetId = active.value.id
-	const batch = [...pending.values()]
-	pending.clear()
+	const batch = [...pending.values()].slice(0, MAX_EDITS_PER_SAVE)
+	for (const e of batch) pending.delete(`${e.row}:${e.col}`)
 	try {
 		await saveCells(sheetId, batch)
 		status.value = pending.size ? 'saving' : 'saved'
@@ -234,6 +236,13 @@ async function pollOnce() {
 	} catch {
 		// A missed poll is retried on the next tick.
 	}
+}
+
+// Sends what is still waiting and, if anything is unsaved, asks the browser to confirm leaving.
+function onBeforeUnload(event: BeforeUnloadEvent) {
+	if (!pending.size && !saving) return
+	flushNow()
+	event.preventDefault()
 }
 
 function startPolling() {
@@ -338,7 +347,7 @@ function onVisibility() {
 	if (document.visibilityState === 'visible') pollOnce()
 }
 document.addEventListener('visibilitychange', onVisibility)
-window.addEventListener('beforeunload', flushNow)
+window.addEventListener('beforeunload', onBeforeUnload)
 
 watch(() => props.projectId, loadSheets, {immediate: true})
 watch(() => props.sheetId, async id => {
@@ -352,7 +361,7 @@ onBeforeUnmount(() => {
 	stopPolling()
 	destroyGrid()
 	document.removeEventListener('visibilitychange', onVisibility)
-	window.removeEventListener('beforeunload', flushNow)
+	window.removeEventListener('beforeunload', onBeforeUnload)
 })
 </script>
 
