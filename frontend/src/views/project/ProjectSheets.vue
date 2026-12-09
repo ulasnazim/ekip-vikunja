@@ -13,6 +13,7 @@ import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
 import {projectQuery} from '@/client/queries/projects'
 import {useBaseStore} from '@/stores/base'
 import {formatDateSince} from '@/helpers/time/formatDate'
+import {displayFormulaValue, evaluateFormula} from '@/helpers/ekipFormula'
 import {
 	cellName, createSheet, deleteSheet, getHistory, getSheet, listSheets, parseMeta, saveCells, updateSheet,
 	type EkipSheet, type EkipSheetChange, type EkipSheetUser,
@@ -89,6 +90,35 @@ function destroyGrid() {
 	worksheet = null
 }
 
+type GridReader = {getValueFromCoords: (x: number, y: number) => unknown}
+
+function readerFor(grid: GridReader) {
+	return (row: number, col: number) => {
+		const v = grid.getValueFromCoords(col, row)
+		return v === null || v === undefined ? '' : String(v)
+	}
+}
+
+// Shows the computed result of a formula cell. textContent keeps any text, however crafted, from becoming markup.
+function renderCell(cell: HTMLElement, value: unknown, _x: unknown, _y: unknown, instance: GridReader) {
+	const raw = value === null || value === undefined ? '' : String(value)
+	if (!raw.startsWith('=')) return
+	cell.textContent = displayFormulaValue(evaluateFormula(raw, readerFor(instance)))
+	cell.classList.add('is-formula')
+}
+
+// Formulas are not tracked as dependencies, so every formula cell is recomputed after any change.
+function refreshFormulas() {
+	const grid = worksheet as (GridReader & {getData: () => unknown[][], getCellFromCoords: (x: number, y: number) => HTMLElement | null}) | null
+	if (!grid) return
+	const rows = grid.getData()
+	rows.forEach((cols, y) => cols.forEach((v, x) => {
+		if (typeof v !== 'string' || !v.startsWith('=')) return
+		const cell = grid.getCellFromCoords(x, y)
+		if (cell) renderCell(cell, v, x, y, grid)
+	}))
+}
+
 async function openSheet(sheet: EkipSheet | null) {
 	await flushNow()
 	destroyGrid()
@@ -113,7 +143,7 @@ async function openSheet(sheet: EkipSheet | null) {
 		worksheets: [{
 			data,
 			minDimensions: [fresh.cols, fresh.rows],
-			columns: Array.from({length: fresh.cols}, (_, i) => ({width: widths[i] ?? DEFAULT_WIDTH})),
+			columns: Array.from({length: fresh.cols}, (_, i) => ({width: widths[i] ?? DEFAULT_WIDTH, render: renderCell})),
 			editable: can_write,
 			allowInsertRow: false,
 			allowDeleteRow: false,
@@ -126,6 +156,8 @@ async function openSheet(sheet: EkipSheet | null) {
 			tableHeight: 'calc(100vh - 290px)',
 			wordWrap: true,
 		}],
+		// The library's own formula engine runs cell text as JavaScript; formulas are computed by ekipFormula instead.
+		parseFormulas: false,
 		contextMenu: () => null,
 		onafterchanges: (_instance, changes) => onLocalChanges(changes),
 		oneditionstart: (_instance, _cell, x, y) => { editing = {row: Number(y), col: Number(x)} },
@@ -134,11 +166,13 @@ async function openSheet(sheet: EkipSheet | null) {
 		onresizecolumn: () => saveWidths(),
 	})
 	worksheet = Array.isArray(created) ? created[0] : created
+	refreshFormulas()
 	startPolling()
 	if (historyOpen.value) loadHistory()
 }
 
 function onLocalChanges(changes: {x: string, y: string, value: unknown}[]) {
+	if (!applyingRemote) refreshFormulas()
 	if (applyingRemote || !active.value || !canWrite.value) return
 	for (const c of changes) {
 		const row = Number(c.y), col = Number(c.x)
@@ -194,6 +228,7 @@ async function pollOnce() {
 		} finally {
 			applyingRemote = false
 		}
+		if (cells.length) refreshFormulas()
 		lastRevision = sheet.revision
 		if (cells.length && historyOpen.value) loadHistory()
 	} catch {
