@@ -101,6 +101,8 @@ useTitle(() => title.value)
 	i { color: var(--accent); font-style: normal; } }
 
 .noauth-container {
+	// The app theme frames .noauth-container as a glass card; here only the sign-in card is framed.
+	background: transparent !important; border: 0 !important; outline: 0 !important; box-shadow: none !important; overflow: visible !important;
 	inline-size: 100%;
 	max-inline-size: 1120px;
 	display: grid;
