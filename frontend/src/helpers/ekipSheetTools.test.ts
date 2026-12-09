@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {capturedValues, formulaEditsAfterShift, shiftWidths, sortRowsEdits} from './ekipSheetTools'
+import {capturedValues, formatCode, formulaEditsAfterShift, parseFormat, reorderEdits, shiftWidths, sortOrder, sortRowsEdits} from './ekipSheetTools'
 
 function apply(data: string[][], edits: {row: number, col: number, value: string}[]) {
 	const copy = data.map(r => [...r])
@@ -60,5 +60,21 @@ describe('formulaEditsAfterShift', () => {
 			{row: 1, col: 1, value: '=SUM(A1:A2)'}, {row: 2, col: 1, value: '=#REF!*2'},
 		])
 		expect(formulaEditsAfterShift(data, 'rows', 2, -1)).toEqual([])
+	})
+})
+
+describe('formatting', () => {
+	it('round-trips the format code and ignores anything unknown', () => {
+		const format = parseFormat('b;u;a:r;c:#c0392b;f:#fff3bf;x:1;c:red')
+		expect(format).toEqual({bold: true, underline: true, align: 'r', color: '#c0392b', fill: '#fff3bf'})
+		expect(formatCode(format)).toBe('b;u;a:r;c:#c0392b;f:#fff3bf')
+		expect(formatCode({})).toBe('')
+	})
+
+	it('moves formatting with its row when sorting', () => {
+		const data = [['h'], ['b'], ['a']]
+		const styles = [[''], ['b'], ['i']]
+		const {start, order} = sortOrder(data, 0, false, true)
+		expect(reorderEdits(styles, start, order)).toEqual([{row: 1, col: 0, value: 'i'}, {row: 2, col: 0, value: 'b'}])
 	})
 })

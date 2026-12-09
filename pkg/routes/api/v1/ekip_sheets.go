@@ -225,6 +225,29 @@ func EditEkipSheetCells(c *echo.Context) error {
 	return ekipCommit(c, s, http.StatusOK, map[string]any{"revision": revision})
 }
 
+type ekipSheetStylesBody struct {
+	Styles []models.EkipSheetStyleEdit `json:"styles"`
+}
+
+// EditEkipSheetStyles sets cell formatting. POST /ekip-sheets/:sheet/styles
+func EditEkipSheetStyles(c *echo.Context) error {
+	s, a, sheet, err := ekipSheetWithAccess(c, true)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	var body ekipSheetStylesBody
+	if err := c.Bind(&body); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "invalid body")
+	}
+	revision, err := models.ApplyEkipSheetStyles(s, a, sheet, body.Styles)
+	if err != nil {
+		_ = s.Rollback()
+		return ekipSheetError(err)
+	}
+	return ekipCommit(c, s, http.StatusOK, map[string]any{"revision": revision})
+}
+
 type ekipSheetStructureBody struct {
 	Op    models.EkipSheetStructureOp `json:"op"`
 	Index int                         `json:"index"`

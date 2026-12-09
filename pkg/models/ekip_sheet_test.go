@@ -270,3 +270,33 @@ func TestEkipSheet_StructureRejectsBadRequests(t *testing.T) {
 		assert.ErrorIs(t, ChangeEkipSheetStructure(s, sheet, tc.op, tc.index, tc.count), ErrEkipSheetInvalid, "%v %d %d", tc.op, tc.index, tc.count)
 	}
 }
+
+func TestEkipSheet_Styles(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+	u := &user.User{ID: 1}
+	sheet, err := CreateEkipSheet(s, u, 1, "Styles")
+	require.NoError(t, err)
+
+	_, err = ApplyEkipSheetStyles(s, u, sheet, []EkipSheetStyleEdit{{Row: 2, Col: 1, Style: "b;i;c:#c0392b;f:#fff3bf;a:c"}})
+	require.NoError(t, err)
+	cells, err := EkipSheetCells(s, sheet.ID, 0)
+	require.NoError(t, err)
+	require.Len(t, cells, 1, "a formatted empty cell is part of the sheet")
+	assert.Equal(t, "b;i;c:#c0392b;f:#fff3bf;a:c", cells[0].Style)
+
+	_, err = ApplyEkipSheetEdits(s, u, sheet, []EkipSheetCellEdit{{Row: 2, Col: 1, Value: "x"}})
+	require.NoError(t, err)
+	require.NoError(t, ChangeEkipSheetStructure(s, sheet, EkipSheetInsertRows, 0, 1))
+	cells, _ = EkipSheetCells(s, sheet.ID, 0)
+	require.Len(t, cells, 1)
+	assert.Equal(t, 3, cells[0].Row, "formatting moves with its cell")
+	assert.Equal(t, "x", cells[0].Value, "formatting does not touch the value")
+	assert.Equal(t, "b;i;c:#c0392b;f:#fff3bf;a:c", cells[0].Style)
+
+	for _, bad := range []string{"color:red", "b;;i", "c:#C0392B", "f:url(x)", "c:#123456;expression(alert(1))", "B"} {
+		_, err = ApplyEkipSheetStyles(s, u, sheet, []EkipSheetStyleEdit{{Row: 0, Col: 0, Style: bad}})
+		assert.ErrorIs(t, err, ErrEkipSheetInvalid, bad)
+	}
+}

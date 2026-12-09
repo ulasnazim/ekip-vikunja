@@ -11,26 +11,79 @@ export interface CellEdit {
 const collator = new Intl.Collator('tr', {numeric: true, sensitivity: 'base'})
 
 /**
- * Sorts the sheet's rows by one column and returns the cell edits that produce the new order. Empty rows stay at the
- * bottom, numbers compare as numbers, text compares the Turkish way. With `keepHeader` the first row stays in place.
+ * The order of the sheet's rows after sorting by one column: entry i is the row that moves to position i (counted
+ * from `keepHeader ? 1 : 0`). Empty rows stay at the bottom, numbers compare as numbers, text the Turkish way.
  */
-export function sortRowsEdits(data: string[][], col: number, descending: boolean, keepHeader: boolean): CellEdit[] {
+export function sortOrder(data: string[][], col: number, descending: boolean, keepHeader: boolean): {start: number, order: number[]} {
 	const start = keepHeader ? 1 : 0
 	let end = data.length
 	while (end > start && data[end - 1].every(v => (v ?? '') === '')) end--
-	const rows = data.slice(start, end).map(r => r.map(v => v ?? ''))
-	const sorted = [...rows].sort((a, b) => {
-		const x = a[col] ?? '', y = b[col] ?? ''
+	const order = Array.from({length: Math.max(0, end - start)}, (_, i) => start + i)
+	order.sort((ra, rb) => {
+		const x = data[ra][col] ?? '', y = data[rb][col] ?? ''
 		if (x === '' || y === '') return x === y ? 0 : x === '' ? 1 : -1
 		const nx = parseSheetNumber(x), ny = parseSheetNumber(y)
-		const order = nx !== null && ny !== null ? nx - ny : collator.compare(x, y)
-		return descending ? -order : order
+		const result = nx !== null && ny !== null ? nx - ny : collator.compare(x, y)
+		return descending ? -result : result
 	})
+	return {start, order}
+}
+
+/** The cell edits that put `grid` (values or formatting) into the given row order. */
+export function reorderEdits(grid: string[][], start: number, order: number[]): CellEdit[] {
 	const edits: CellEdit[] = []
-	sorted.forEach((row, i) => row.forEach((value, c) => {
-		if (value !== rows[i][c]) edits.push({row: start + i, col: c, value})
-	}))
+	order.forEach((from, i) => {
+		const target = start + i
+		if (from === target) return
+		grid[from].forEach((value, c) => {
+			if ((value ?? '') !== (grid[target][c] ?? '')) edits.push({row: target, col: c, value: value ?? ''})
+		})
+	})
 	return edits
+}
+
+export function sortRowsEdits(data: string[][], col: number, descending: boolean, keepHeader: boolean): CellEdit[] {
+	const {start, order} = sortOrder(data, col, descending, keepHeader)
+	return reorderEdits(data, start, order)
+}
+
+export interface CellFormat {
+	bold?: boolean
+	italic?: boolean
+	underline?: boolean
+	strike?: boolean
+	align?: 'l' | 'c' | 'r'
+	color?: string
+	fill?: string
+}
+
+const HEX = /^#[0-9a-f]{6}$/
+
+/** Reads the stored formatting code ("b;i;a:c;c:#rrggbb;f:#rrggbb"); unknown parts are ignored. */
+export function parseFormat(style: string | undefined): CellFormat {
+	const format: CellFormat = {}
+	for (const part of (style ?? '').split(';')) {
+		if (part === 'b') format.bold = true
+		else if (part === 'i') format.italic = true
+		else if (part === 'u') format.underline = true
+		else if (part === 's') format.strike = true
+		else if (/^a:[lcr]$/.test(part)) format.align = part.slice(2) as CellFormat['align']
+		else if (part.startsWith('c:') && HEX.test(part.slice(2))) format.color = part.slice(2)
+		else if (part.startsWith('f:') && HEX.test(part.slice(2))) format.fill = part.slice(2)
+	}
+	return format
+}
+
+export function formatCode(format: CellFormat): string {
+	const parts: string[] = []
+	if (format.bold) parts.push('b')
+	if (format.italic) parts.push('i')
+	if (format.underline) parts.push('u')
+	if (format.strike) parts.push('s')
+	if (format.align) parts.push(`a:${format.align}`)
+	if (format.color && HEX.test(format.color)) parts.push(`c:${format.color}`)
+	if (format.fill && HEX.test(format.fill)) parts.push(`f:${format.fill}`)
+	return parts.join(';')
 }
 
 /** Moves saved column widths along when columns are inserted or deleted, so each width stays with its column. */

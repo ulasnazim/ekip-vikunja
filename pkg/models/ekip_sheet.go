@@ -23,6 +23,7 @@ package models
 import (
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -68,6 +69,7 @@ type EkipSheetCell struct {
 	Row         int       `xorm:"'row_index' not null unique(cell)" json:"row"`
 	Col         int       `xorm:"'col_index' not null unique(cell)" json:"col"`
 	Value       string    `xorm:"text" json:"value"`
+	Style       string    `xorm:"varchar(120) not null default ''" json:"style"`
 	Revision    int64     `xorm:"bigint not null index" json:"revision"`
 	UpdatedByID int64     `xorm:"bigint not null" json:"updated_by_id"`
 	Updated     time.Time `xorm:"updated not null" json:"updated"`
@@ -91,6 +93,33 @@ type EkipSheetChange struct {
 func (EkipSheetChange) TableName() string { return "ekip_sheet_changes" }
 
 // EkipSheetCellEdit is one cell a client wants to set. An empty value clears the cell.
+// EkipSheetStyleEdit sets the formatting of one cell; see ekipSheetValidStyle for the format.
+type EkipSheetStyleEdit struct {
+	Row   int    `json:"row"`
+	Col   int    `json:"col"`
+	Style string `json:"style"`
+}
+
+var ekipSheetStylePart = regexp.MustCompile(`^(b|i|u|s|a:[lcr]|c:#[0-9a-f]{6}|f:#[0-9a-f]{6})$`)
+
+// ekipSheetValidStyle accepts formatting written as ";"-separated tokens: b, i, u, s (bold, italic, underline,
+// strikethrough), a:l|c|r (alignment), c:#rrggbb (text colour) and f:#rrggbb (fill). Only these tokens are allowed,
+// because the browser turns them into cell styling.
+func ekipSheetValidStyle(style string) bool {
+	if style == "" {
+		return true
+	}
+	if len(style) > 120 {
+		return false
+	}
+	for _, part := range strings.Split(style, ";") {
+		if !ekipSheetStylePart.MatchString(part) {
+			return false
+		}
+	}
+	return true
+}
+
 type EkipSheetCellEdit struct {
 	Row   int    `json:"row"`
 	Col   int    `json:"col"`
@@ -318,7 +347,7 @@ func EkipSheetCells(s *xorm.Session, sheetID, since int64) ([]*EkipSheetCell, er
 	if since > 0 {
 		q = q.And("revision > ?", since)
 	} else {
-		q = q.And("value <> ''")
+		q = q.And("(value <> '' OR style <> '')")
 	}
 	err := q.OrderBy("row_index asc, col_index asc").Find(&cells)
 	return cells, err
@@ -391,6 +420,51 @@ func ApplyEkipSheetEdits(s *xorm.Session, a web.Auth, sheet *EkipSheet, edits []
 		}
 	}
 	return revision, nil
+}
+
+// ApplyEkipSheetStyles stores the formatting of cells under one new revision. Formatting is not part of the history.
+func ApplyEkipSheetStyles(s *xorm.Session, a web.Auth, sheet *EkipSheet, edits []EkipSheetStyleEdit) (int64, error) {
+	if len(edits) == 0 || len(edits) > ekipSheetMaxBatch {
+		return 0, ErrEkipSheetInvalid
+	}
+	u, err := user.GetFromAuth(a)
+	if err != nil {
+		return 0, err
+	}
+	for _, e := range edits {
+		if e.Row < 0 || e.Col < 0 || e.Row >= sheet.Rows || e.Col >= sheet.Cols || !ekipSheetValidStyle(e.Style) {
+			return 0, ErrEkipSheetInvalid
+		}
+	}
+	if _, err := s.Exec("UPDATE ekip_sheets SET revision = revision + 1, updated = ? WHERE id = ?", time.Now(), sheet.ID); err != nil {
+		return 0, err
+	}
+	fresh, err := ekipSheetGet(s, sheet.ID)
+	if err != nil {
+		return 0, err
+	}
+	for _, e := range edits {
+		cell := &EkipSheetCell{}
+		has, err := s.Where("sheet_id = ? AND row_index = ? AND col_index = ?", sheet.ID, e.Row, e.Col).Get(cell)
+		if err != nil {
+			return 0, err
+		}
+		switch {
+		case has && cell.Style == e.Style:
+			continue
+		case has:
+			cell.Style, cell.Revision, cell.UpdatedByID = e.Style, fresh.Revision, u.ID
+			if _, err := s.ID(cell.ID).Cols("style", "revision", "updated_by_id", "updated").Update(cell); err != nil {
+				return 0, err
+			}
+		case e.Style != "":
+			cell = &EkipSheetCell{SheetID: sheet.ID, Row: e.Row, Col: e.Col, Style: e.Style, Revision: fresh.Revision, UpdatedByID: u.ID}
+			if _, err := s.Insert(cell); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return fresh.Revision, nil
 }
 
 // EkipSheetHistory returns the latest changes, optionally for one cell, newest first, with the names of who made them.

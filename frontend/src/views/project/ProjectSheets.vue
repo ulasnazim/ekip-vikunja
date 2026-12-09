@@ -14,9 +14,12 @@ import {projectQuery} from '@/client/queries/projects'
 import {useBaseStore} from '@/stores/base'
 import {formatDateSince} from '@/helpers/time/formatDate'
 import {displayFormulaValue, evaluateFormula} from '@/helpers/ekipFormula'
-import {capturedValues, formulaCells, formulaEditsAfterShift, shiftWidths, sortRowsEdits, type CellEdit} from '@/helpers/ekipSheetTools'
 import {
-	cellName, changeStructure, createSheet, deleteSheet, getHistory, getSheet, listSheets, parseMeta, saveCells, updateSheet,
+	capturedValues, formatCode, formulaCells, formulaEditsAfterShift, parseFormat, reorderEdits, shiftWidths, sortOrder,
+	type CellEdit, type CellFormat,
+} from '@/helpers/ekipSheetTools'
+import {
+	cellName, changeStructure, createSheet, saveStyles, deleteSheet, getHistory, getSheet, listSheets, parseMeta, saveCells, updateSheet,
 	type EkipSheet, type EkipSheetChange, type EkipSheetStructureOp, type EkipSheetUser,
 } from '@/client/ekipSheets'
 
@@ -147,7 +150,23 @@ function readerFor(grid: GridReader) {
 }
 
 // Shows the computed result of a formula cell. textContent keeps any text, however crafted, from becoming markup.
-function renderCell(cell: HTMLElement, value: unknown, _x: unknown, _y: unknown, instance: GridReader) {
+// Cell formatting, keyed "row:col"; loaded with the sheet and kept current by polling.
+const styles = new Map<string, string>()
+
+// Formatting is applied as individual style properties from the parsed code, never as raw CSS text.
+function applyFormat(cell: HTMLElement, style: string | undefined) {
+	const f = parseFormat(style)
+	const lines = [f.underline ? 'underline' : '', f.strike ? 'line-through' : ''].filter(Boolean).join(' ')
+	cell.style.fontWeight = f.bold ? '700' : ''
+	cell.style.fontStyle = f.italic ? 'italic' : ''
+	cell.style.textDecoration = lines
+	cell.style.textAlign = f.align ? {l: 'left', c: 'center', r: 'right'}[f.align] : ''
+	cell.style.color = f.color ?? ''
+	cell.style.backgroundColor = f.fill ?? ''
+}
+
+function renderCell(cell: HTMLElement, value: unknown, x: unknown, y: unknown, instance: GridReader) {
+	applyFormat(cell, styles.get(`${Number(y)}:${Number(x)}`))
 	const raw = value === null || value === undefined ? '' : String(value)
 	if (!raw.startsWith('=')) return
 	cell.textContent = displayFormulaValue(evaluateFormula(raw, readerFor(instance)))
@@ -183,8 +202,10 @@ async function openSheet(sheet: EkipSheet | null) {
 	canWrite.value = can_write
 	lastRevision = fresh.revision
 	const data: string[][] = Array.from({length: fresh.rows}, () => Array<string>(fresh.cols).fill(''))
+	styles.clear()
 	for (const c of cells) {
 		if (c.row < fresh.rows && c.col < fresh.cols) data[c.row][c.col] = c.value
+		if (c.style) styles.set(`${c.row}:${c.col}`, c.style)
 	}
 	const widths = parseMeta(fresh.meta).widths ?? {}
 	await nextTick()
@@ -277,7 +298,14 @@ async function pollOnce() {
 		applyingRemote = true
 		try {
 			for (const c of cells) {
-				if (pending.has(`${c.row}:${c.col}`)) continue
+				const key = `${c.row}:${c.col}`
+				if ((styles.get(key) ?? '') !== (c.style ?? '')) {
+					if (c.style) styles.set(key, c.style)
+					else styles.delete(key)
+					const el = worksheet?.getCellFromCoords(c.col, c.row)
+					if (el) applyFormat(el, c.style)
+				}
+				if (pending.has(key)) continue
 				const current = worksheet?.getValueFromCoords(c.col, c.row)
 				if ((current ?? '') !== c.value) worksheet?.setValueFromCoords(c.col, c.row, c.value, true)
 			}
@@ -374,10 +402,88 @@ function gridData(): string[][] {
 	return ((worksheet?.getData() ?? []) as unknown[][]).map(r => r.map(v => v === null || v === undefined ? '' : String(v)))
 }
 
+// Rows keep their formatting when they move.
 function sortBy(col: number, descending: boolean, keepHeader: boolean) {
-	const edits = sortRowsEdits(gridData(), col, descending, keepHeader)
+	const data = gridData()
+	const {start, order} = sortOrder(data, col, descending, keepHeader)
+	const edits = reorderEdits(data, start, order)
 	if (edits.length) worksheet?.setValue(edits.map(e => ({x: e.col, y: e.row, value: e.value})))
+	const styleGrid = data.map((row, r) => row.map((_, c) => styles.get(`${r}:${c}`) ?? ''))
+	setStyles(reorderEdits(styleGrid, start, order).map(e => ({row: e.row, col: e.col, style: e.value})))
 }
+
+// The format shown in the toolbar: that of the selection's first cell.
+const currentFormat = ref<CellFormat>({})
+function selectionBox() {
+	const [x1, y1, x2, y2] = (worksheet?.getSelection() as number[] | null) ?? []
+	if (x1 === undefined) return null
+	return {x1: Math.min(x1, x2), y1: Math.min(y1, y2), x2: Math.max(x1, x2), y2: Math.max(y1, y2)}
+}
+function refreshCurrentFormat() {
+	const box = selectionBox()
+	currentFormat.value = box ? parseFormat(styles.get(`${box.y1}:${box.x1}`)) : {}
+}
+
+async function setStyles(edits: {row: number, col: number, style: string}[]) {
+	if (!active.value || !edits.length) return
+	for (const e of edits) {
+		if (e.style) styles.set(`${e.row}:${e.col}`, e.style)
+		else styles.delete(`${e.row}:${e.col}`)
+		const el = worksheet?.getCellFromCoords(e.col, e.row)
+		if (el) applyFormat(el, e.style)
+	}
+	refreshCurrentFormat()
+	try {
+		for (let i = 0; i < edits.length; i += MAX_EDITS_PER_SAVE) await saveStyles(active.value.id, edits.slice(i, i + MAX_EDITS_PER_SAVE))
+	} catch {
+		showNotice(t('ekip.sheets.format.failed'))
+	}
+}
+
+// Changes one part of the format on every selected cell. A toggle follows the first cell: if it is bold, all lose bold.
+function changeFormat(change: (f: CellFormat) => void) {
+	const box = selectionBox()
+	if (!box || !canWrite.value) return
+	const edits: {row: number, col: number, style: string}[] = []
+	for (let r = box.y1; r <= box.y2; r++) {
+		for (let c = box.x1; c <= box.x2; c++) {
+			const f = parseFormat(styles.get(`${r}:${c}`))
+			change(f)
+			edits.push({row: r, col: c, style: formatCode(f)})
+		}
+	}
+	setStyles(edits)
+}
+type ToggleKey = 'bold' | 'italic' | 'underline' | 'strike'
+function toggleFormat(key: ToggleKey) {
+	const on = !currentFormat.value[key]
+	changeFormat(f => { f[key] = on || undefined })
+}
+function setAlign(align: CellFormat['align']) {
+	const next = currentFormat.value.align === align ? undefined : align
+	changeFormat(f => { f.align = next })
+}
+function setColor(kind: 'color' | 'fill', value: string | undefined) {
+	changeFormat(f => { f[kind] = value })
+}
+function clearFormat() {
+	changeFormat(f => { for (const k of Object.keys(f)) delete f[k as keyof CellFormat] })
+}
+
+// Ctrl+B / Ctrl+I / Ctrl+U, as in spreadsheet programs, while a cell (not the cell editor) has the focus.
+function onFormatKey(event: KeyboardEvent) {
+	if (!(event.ctrlKey || event.metaKey) || editing || !worksheet || !canWrite.value) return
+	if (!gridEl.value?.contains(document.activeElement) && document.activeElement !== document.body) return
+	const key = ({b: 'bold', i: 'italic', u: 'underline'} as Record<string, ToggleKey>)[event.key.toLowerCase()]
+	if (!key || !selectionBox()) return
+	event.preventDefault()
+	toggleFormat(key)
+}
+document.addEventListener('keydown', onFormatKey)
+
+const PALETTE = ['#111827', '#c0392b', '#d35400', '#b7950b', '#1e8449', '#1f618d', '#7d3c98', '#7f8c8d']
+const FILLS = ['#fde2e1', '#fdebd0', '#fff3bf', '#d5f5e3', '#d6eaf8', '#e8daef', '#eceff1', '#ffffff']
+const openPalette = ref<'' | 'color' | 'fill'>('')
 
 async function saveAll(sheetId: number, edits: CellEdit[]) {
 	for (let i = 0; i < edits.length; i += MAX_EDITS_PER_SAVE) await saveCells(sheetId, edits.slice(i, i + MAX_EDITS_PER_SAVE))
@@ -443,6 +549,7 @@ function stopPolling() {
 }
 
 function onSelect(x1: number, y1: number, x2: number, y2: number) {
+	refreshCurrentFormat()
 	historyCell.value = x1 === x2 && y1 === y2 ? {row: y1, col: x1} : null
 	if (historyOpen.value) loadHistory()
 }
@@ -548,6 +655,7 @@ onBeforeUnmount(() => {
 	stopPolling()
 	destroyGrid()
 	document.removeEventListener('visibilitychange', onVisibility)
+	document.removeEventListener('keydown', onFormatKey)
 	window.removeEventListener('beforeunload', onBeforeUnload)
 })
 </script>
@@ -736,6 +844,95 @@ onBeforeUnmount(() => {
 			</div>
 
 			<div
+				v-if="active && canWrite"
+				class="sheets__format"
+				role="toolbar"
+				:aria-label="$t('ekip.sheets.format.label')"
+				@mousedown.stop.prevent
+			>
+				<button
+					v-for="b in ([['bold', 'B'], ['italic', 'I'], ['underline', 'U'], ['strike', 'S']] as const)"
+					:key="b[0]"
+					type="button"
+					:class="[`is-${b[0]}`, {'is-on': currentFormat[b[0]]}]"
+					:title="$t(`ekip.sheets.format.${b[0]}`)"
+					:aria-pressed="!!currentFormat[b[0]]"
+					@click="toggleFormat(b[0])"
+				>
+					{{ b[1] }}
+				</button>
+				<span class="sheets__format-sep" />
+				<button
+					v-for="a in (['l', 'c', 'r'] as const)"
+					:key="a"
+					type="button"
+					:class="{'is-on': currentFormat.align === a}"
+					:title="$t(`ekip.sheets.format.align_${a}`)"
+					:aria-pressed="currentFormat.align === a"
+					@click="setAlign(a)"
+				>
+					<span
+						class="sheets__align-icon"
+						:class="`is-${a}`"
+					><i /><i /><i /></span>
+				</button>
+				<span class="sheets__format-sep" />
+				<div
+					v-for="kind in (['color', 'fill'] as const)"
+					:key="kind"
+					class="sheets__palette"
+				>
+					<button
+						type="button"
+						:title="$t(`ekip.sheets.format.${kind}`)"
+						:aria-expanded="openPalette === kind"
+						@click="openPalette = openPalette === kind ? '' : kind"
+					>
+						<span
+							v-if="kind === 'color'"
+							class="sheets__color-a"
+							:style="{borderColor: currentFormat.color ?? '#111827'}"
+						>A</span>
+						<span
+							v-else
+							class="sheets__fill-icon"
+							:style="{background: currentFormat.fill ?? '#fff3bf'}"
+						/>
+					</button>
+					<div
+						v-if="openPalette === kind"
+						class="sheets__swatches"
+					>
+						<button
+							v-for="hex in (kind === 'color' ? PALETTE : FILLS)"
+							:key="hex"
+							type="button"
+							class="sheets__swatch"
+							:style="{background: hex}"
+							:aria-label="hex"
+							@click="setColor(kind, hex); openPalette = ''"
+						/>
+						<button
+							type="button"
+							class="sheets__swatch-none"
+							@click="setColor(kind, undefined); openPalette = ''"
+						>
+							{{ $t('ekip.sheets.format.none') }}
+						</button>
+					</div>
+				</div>
+				<span class="sheets__format-sep" />
+				<button
+					type="button"
+					class="sheets__format-clear"
+					:title="$t('ekip.sheets.format.clear')"
+					@click="clearFormat()"
+				>
+					{{ $t('ekip.sheets.format.clear') }}
+				</button>
+			</div>
+
+			<div
 				v-show="active"
 				class="sheets__body"
 				:class="{'has-history': historyOpen}"
@@ -801,6 +998,34 @@ onBeforeUnmount(() => {
 	&.is-active { background: #fff; color: var(--primary); border-color: rgba(15, 23, 42, .14); box-shadow: 0 1px 2px rgba(15, 23, 42, .1); }
 }
 .sheets__inline { display: flex; gap: 6px; align-items: center; .input { inline-size: 200px; } }
+.sheets__format { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-block-end: 8px; padding: 4px;
+	background: #fff; border: 1px solid rgba(15, 23, 42, .12); border-radius: 10px; inline-size: fit-content; max-inline-size: 100%;
+	button { border: 0; background: none; min-inline-size: 32px; block-size: 32px; border-radius: 7px; cursor: pointer;
+		font-size: .95rem; color: #1f2937; display: inline-flex; align-items: center; justify-content: center; padding-inline: 6px; }
+	button:hover { background: rgba(15, 23, 42, .06); }
+	button.is-on { background: rgba(37, 99, 235, .14); color: #1d4ed8; }
+	.is-bold { font-weight: 800; }
+	.is-italic { font-style: italic; font-family: Georgia, serif; }
+	.is-underline { text-decoration: underline; }
+	.is-strike { text-decoration: line-through; }
+}
+.sheets__format-sep { inline-size: 1px; block-size: 20px; background: rgba(15, 23, 42, .14); margin-inline: 4px; }
+.sheets__format-clear { font-size: .8rem !important; color: #4b5563 !important; }
+.sheets__align-icon { display: inline-flex; flex-direction: column; gap: 2px; inline-size: 14px;
+	i { display: block; block-size: 2px; background: currentColor; border-radius: 1px; }
+	i:nth-child(2) { inline-size: 70%; }
+	&.is-c { align-items: center; }
+	&.is-r { align-items: flex-end; }
+}
+.sheets__color-a { font-weight: 700; border-block-end: 3px solid; line-height: 1.1; padding-inline: 2px; }
+.sheets__fill-icon { inline-size: 16px; block-size: 16px; border-radius: 4px; border: 1px solid rgba(15, 23, 42, .25); }
+.sheets__palette { position: relative; }
+.sheets__swatches { position: absolute; z-index: 30; inset-block-start: calc(100% + 6px); inset-inline-start: 0; display: grid;
+	grid-template-columns: repeat(4, 26px); gap: 6px; padding: 10px; background: #fff; border-radius: 10px;
+	border: 1px solid rgba(15, 23, 42, .14); box-shadow: 0 10px 30px rgba(15, 23, 42, .16); }
+.sheets__swatch { inline-size: 26px !important; min-inline-size: 26px !important; block-size: 26px !important; border-radius: 6px !important;
+	border: 1px solid rgba(15, 23, 42, .2) !important; padding: 0 !important; }
+.sheets__swatch-none { grid-column: 1 / -1; font-size: .8rem !important; block-size: 28px !important; border: 1px solid rgba(15, 23, 42, .14) !important; }
 .sheets__notice { font-size: .8rem; color: var(--grey-600); }
 .sheets__undo { font-size: .85rem; display: inline-flex; gap: 8px; align-items: center; padding: 4px 10px; border-radius: 999px;
 	background: rgba(15, 23, 42, .06); }

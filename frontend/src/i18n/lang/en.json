@@ -1930,6 +1930,21 @@
 			"zoomIn": "Zoom in",
 			"zoomOut": "Zoom out",
 			"zoomReset": "Back to 100%",
+			"format": {
+				"label": "Format",
+				"bold": "Bold (Ctrl+B)",
+				"italic": "Italic (Ctrl+I)",
+				"underline": "Underline (Ctrl+U)",
+				"strike": "Strikethrough",
+				"align_l": "Align left",
+				"align_c": "Centre",
+				"align_r": "Align right",
+				"color": "Text colour",
+				"fill": "Fill colour",
+				"none": "No colour",
+				"clear": "Clear formatting",
+				"failed": "Formatting was not saved; reload the page."
+			},
 			"menu": {
 				"copy": "Copy",
 				"cut": "Cut",

@@ -55,6 +55,7 @@ export interface EkipSheetCell {
 	row: number
 	col: number
 	value: string
+	style: string
 	revision: number
 	updated_by_id: number
 	updated: string
@@ -98,6 +99,9 @@ export const getSheet = (sheetId: number, since = 0) =>
 
 export const saveCells = (sheetId: number, edits: {row: number, col: number, value: string}[]) =>
 	request<{revision: number}>('POST', `/ekip-sheets/${sheetId}/cells`, {edits})
+
+export const saveStyles = (sheetId: number, styles: {row: number, col: number, style: string}[]) =>
+	request<{revision: number}>('POST', `/ekip-sheets/${sheetId}/styles`, {styles})
 
 export type EkipSheetStructureOp = 'insert_rows' | 'delete_rows' | 'insert_columns' | 'delete_columns'
 

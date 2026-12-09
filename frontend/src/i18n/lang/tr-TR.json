@@ -1873,6 +1873,21 @@
 			"zoomIn": "Yakınlaştır",
 			"zoomOut": "Uzaklaştır",
 			"zoomReset": "%100'e dön",
+			"format": {
+				"label": "Biçim",
+				"bold": "Kalın (Ctrl+B)",
+				"italic": "İtalik (Ctrl+I)",
+				"underline": "Altı çizili (Ctrl+U)",
+				"strike": "Üstü çizili",
+				"align_l": "Sola hizala",
+				"align_c": "Ortala",
+				"align_r": "Sağa hizala",
+				"color": "Yazı rengi",
+				"fill": "Dolgu rengi",
+				"none": "Renk yok",
+				"clear": "Biçimi temizle",
+				"failed": "Biçim kaydedilemedi, sayfayı yenileyin."
+			},
 			"menu": {
 				"copy": "Kopyala",
 				"cut": "Kes",
