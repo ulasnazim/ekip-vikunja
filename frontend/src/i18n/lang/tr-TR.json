@@ -1844,6 +1844,22 @@
 		"projectInTrashByYou": "Bu proje çöp kutusunda. Siz sildiniz, {since}."
 	},
 	"ekip": {
+		"tasks": {
+			"menu": "Görevler",
+			"mine": "Görevlerim",
+			"all": "Tüm görevler",
+			"person": "Kişi",
+			"everyone": "Herkes",
+			"unassigned": "Atanmamış",
+			"noneForPerson": "Bu kişiye ait açık görev yok."
+		},
+		"quickComments": {
+			"toggle": "Yorumlar",
+			"loading": "Yorumlar yükleniyor…",
+			"none": "Henüz yorum yok.",
+			"placeholder": "Yorum yaz, Enter ile gönder",
+			"send": "Gönder"
+		},
 		"auth": {
 			"tag": "EKİP ÇALIŞMA ALANI",
 			"line1": "Görevler.",

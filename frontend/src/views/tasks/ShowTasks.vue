@@ -78,8 +78,81 @@
 			<LlamaCool class="llama-cool" />
 		</template>
 
+		<div
+			v-if="personFilter && people.length"
+			class="ekip-person-filter"
+			role="group"
+			:aria-label="$t('ekip.tasks.person')"
+		>
+			<button
+				type="button"
+				:class="{'is-on': person === ''}"
+				@click="person = ''"
+			>
+				{{ $t('ekip.tasks.everyone') }}
+			</button>
+			<button
+				v-for="p in people"
+				:key="p.username"
+				type="button"
+				:class="{'is-on': person === p.username}"
+				@click="person = p.username"
+			>
+				{{ p.name }}
+			</button>
+			<button
+				type="button"
+				:class="{'is-on': person === '-'}"
+				@click="person = '-'"
+			>
+				{{ $t('ekip.tasks.unassigned') }}
+			</button>
+		</div>
+		<template v-if="hasTasks && groupByProject">
+			<p
+				v-if="!visibleTasks.length"
+				class="ekip-empty"
+			>
+				{{ $t('ekip.tasks.noneForPerson') }}
+			</p>
+			<section
+				v-for="group in groups"
+				:key="group.projectId"
+				class="ekip-task-group"
+			>
+				<h3 class="ekip-task-group__title">
+					<span
+						class="ekip-task-group__dot"
+						:style="{background: group.color ? `#${group.color.replace('#', '')}` : 'var(--grey-400)'}"
+					/>
+					<RouterLink :to="{name: 'project.index', params: {projectId: group.projectId}}">
+						{{ group.title }}
+					</RouterLink>
+					<span class="ekip-task-group__count">{{ group.tasks.length }}</span>
+				</h3>
+				<Card
+					:padding="false"
+					class="has-overflow"
+					:has-content="false"
+				>
+					<ul class="p-2 tasks">
+						<li
+							v-for="task in group.tasks"
+							:key="task.id"
+						>
+							<SingleTaskInProject
+								:show-project="false"
+								:the-task="task"
+								:can-mark-as-done="(projectList.projects[task.project_id]?.max_permission ?? 0) > PERMISSIONS.READ"
+								@taskUpdated="updateTasks"
+							/>
+						</li>
+					</ul>
+				</Card>
+			</section>
+		</template>
 		<Card
-			v-if="hasTasks"
+			v-else-if="hasTasks"
 			:padding="false"
 			class="has-overflow"
 			:has-content="false"
@@ -87,7 +160,7 @@
 		>
 			<ul class="p-2 tasks">
 				<li
-					v-for="task in tasks"
+					v-for="task in visibleTasks"
 					:key="task.id"
 				>
 					<SingleTaskInProject
@@ -139,7 +212,18 @@ const props = withDefaults(defineProps<{
 	showNulls?: boolean,
 	showOverdue?: boolean,
 	labelIds?: string[],
+	/** Ekip: only the signed-in user's tasks (the home page). */
+	assignedToMe?: boolean,
+	/** Ekip: tasks under one heading per project. */
+	groupByProject?: boolean,
+	/** Ekip: a person filter above the list (the Görevler page). */
+	personFilter?: boolean,
+	title?: string,
 }>(), {
+	assignedToMe: false,
+	groupByProject: false,
+	personFilter: false,
+	title: undefined,
 	showNulls: false,
 	showOverdue: false,
 	dateFrom: undefined,
@@ -189,6 +273,7 @@ const savedFilterIgnored = computed(() => {
 })
 
 const pageTitle = computed(() => {
+	if (props.title) return props.title
 	// We need to define "key" because it is the first parameter in the array and we need the second
 	const predefinedRange = Object.entries(DATE_RANGES)
 		.find(([, value]) => props.dateFrom === value[0] && props.dateTo === value[1])
@@ -204,7 +289,49 @@ const pageTitle = computed(() => {
 			until: formatDate(props.dateTo, 'LL'),
 		})
 })
-const hasTasks = computed(() => tasks.value && tasks.value.length > 0)
+// Ekip: the person filter works on the loaded tasks; '' is everyone, '-' is tasks nobody has yet.
+const person = ref('')
+const people = computed(() => {
+	const seen = new Map<string, string>()
+	for (const task of tasks.value ?? []) {
+		for (const a of task.assignees ?? []) {
+			if (a.username) seen.set(a.username, a.name || a.username)
+		}
+	}
+	return [...seen.entries()].map(([username, name]) => ({username, name})).sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+})
+const visibleTasks = computed(() => {
+	const all = tasks.value ?? []
+	if (!props.personFilter || person.value === '') return all
+	if (person.value === '-') return all.filter(task => !(task.assignees ?? []).length)
+	return all.filter(task => (task.assignees ?? []).some(a => a.username === person.value))
+})
+function projectPath(projectId: number): string {
+	const titles: string[] = []
+	let current: (typeof projectList.projects)[number] | undefined = projectList.projects[projectId]
+	for (let depth = 0; current && depth < 10; depth++) {
+		titles.unshift(current.title)
+		current = current.parent_project_id ? projectList.projects[current.parent_project_id] : undefined
+	}
+	return titles.join(' › ')
+}
+const groups = computed(() => {
+	const byProject = new Map<number, typeof visibleTasks.value>()
+	for (const task of visibleTasks.value) {
+		const list = byProject.get(task.project_id) ?? []
+		list.push(task)
+		byProject.set(task.project_id, list)
+	}
+	return [...byProject.entries()]
+		.map(([projectId, list]) => ({
+			projectId,
+			title: projectPath(projectId),
+			color: projectList.projects[projectId]?.hex_color ?? '',
+			tasks: list,
+		}))
+		.sort((a, b) => a.title.localeCompare(b.title, 'tr'))
+})
+const hasTasks = computed(() => visibleTasks.value.length > 0 || (props.personFilter && (tasks.value?.length ?? 0) > 0))
 const userAuthenticated = computed(() => authStore.authenticated)
 const loading = taskQuery.isFetching
 const showLoading = useDelayedLoading(loading)
@@ -265,7 +392,9 @@ async function loadPendingTasks(from: Date|string|undefined, to: Date|string|und
 	const params: TaskFilterParams = {
 		sort_by: ['due_date', 'id'],
 		order_by: ['asc', 'desc'],
-		filter: 'done = false',
+		filter: props.assignedToMe && authStore.info?.username
+			? `done = false && assignees in '${authStore.info.username}'`
+			: 'done = false',
 		filter_include_nulls: props.showNulls,
 		q: '',
 		expand: ['comment_count', 'is_unread'],
@@ -319,6 +448,19 @@ watchEffect(() => setTitle(pageTitle.value))
 </script>
 
 <style lang="scss" scoped>
+.ekip-person-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 1rem;
+	button { border: 1px solid rgba(15, 23, 42, .14); background: #fff; border-radius: 999px; padding: 6px 14px; font-weight: 600;
+		font-size: .85rem; color: #374151; cursor: pointer; }
+	button:hover { background: #f8fafc; }
+	button.is-on { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+}
+.ekip-task-group { margin-block-end: 1.25rem; }
+.ekip-task-group__title { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 700; margin: 0 0 .5rem;
+	a { color: #111827; } }
+.ekip-task-group__dot { inline-size: 10px; block-size: 10px; border-radius: 50%; }
+.ekip-task-group__count { font-size: .75rem; font-weight: 700; color: #4b5563; background: rgba(15, 23, 42, .07); border-radius: 999px; padding: 1px 8px; }
+.ekip-empty { color: var(--grey-500); margin: 1rem 0; }
+
 .tasks {
 	list-style: none;
 	margin: 0;

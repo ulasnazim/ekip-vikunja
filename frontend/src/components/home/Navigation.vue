@@ -53,14 +53,12 @@
 					</RouterLink>
 				</li>
 				<li>
-					<RouterLink
-						v-shortcut="SHORTCUTS.navigation.labels"
-						:to="{ name: 'labels.index'}"
-					>
+					<!-- Ekip: Görevler (everyone's tasks) instead of Etiketler. -->
+					<RouterLink :to="{ name: 'tasks.all'}">
 						<span class="menu-item-icon icon">
-							<Icon icon="tags" />
+							<Icon icon="tasks" />
 						</span>
-						{{ $t('label.title') }}
+						{{ $t('ekip.tasks.menu') }}
 					</RouterLink>
 				</li>
 				<li>

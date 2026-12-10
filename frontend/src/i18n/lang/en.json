@@ -1901,6 +1901,22 @@
     "projectInTrashByYou": "This project is in the trash. You deleted it {since}."
   },
   "ekip": {
+		"tasks": {
+			"menu": "Tasks",
+			"mine": "My tasks",
+			"all": "All tasks",
+			"person": "Person",
+			"everyone": "Everyone",
+			"unassigned": "Unassigned",
+			"noneForPerson": "No open tasks for this person."
+		},
+		"quickComments": {
+			"toggle": "Comments",
+			"loading": "Loading comments…",
+			"none": "No comments yet.",
+			"placeholder": "Write a comment, Enter to send",
+			"send": "Send"
+		},
 		"auth": {
 			"tag": "TEAM WORKSPACE",
 			"line1": "Tasks.",

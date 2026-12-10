@@ -434,6 +434,12 @@ const router = createRouter({
 			component: () => import('@/views/teams/EditTeam.vue'),
 		},
 		{
+			// Ekip: everyone's open tasks, by project.
+			path: '/all-tasks',
+			name: 'tasks.all',
+			component: () => import('@/views/tasks/AllTasks.vue'),
+		},
+		{
 			path: '/labels',
 			name: 'labels.index',
 			component: () => import('@/views/labels/ListLabels.vue'),

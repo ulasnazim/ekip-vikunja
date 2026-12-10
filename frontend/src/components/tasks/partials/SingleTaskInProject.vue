@@ -172,6 +172,16 @@
 			</RouterLink>
 
 			<BaseButton
+				v-tooltip="$t('ekip.quickComments.toggle')"
+				class="quick-comment-toggle"
+				:class="{'is-open': commentsOpen}"
+				:aria-expanded="commentsOpen"
+				:aria-label="$t('ekip.quickComments.toggle')"
+				@click.stop="commentsOpen = !commentsOpen"
+			>
+				<Icon icon="comments" />
+			</BaseButton>
+			<BaseButton
 				:class="{'is-favorite': task.is_favorite}"
 				class="favorite"
 				@click.stop="toggleFavorite"
@@ -190,6 +200,11 @@
 			</BaseButton>
 			<slot />
 		</div>
+		<QuickComments
+			v-if="commentsOpen && task.id"
+			:task-id="task.id"
+			@close="commentsOpen = false"
+		/>
 		<template v-if="expandsSubtasks && typeof task.related_tasks?.subtask !== 'undefined'">
 			<template v-for="subtask in task.related_tasks.subtask">
 				<template v-if="getTaskById(subtask.id)">
@@ -209,6 +224,7 @@
 
 <script lang="ts">
 import type {InjectionKey} from 'vue'
+import QuickComments from '@/components/tasks/partials/QuickComments.vue'
 
 // Subtasks form a DAG: without dedup, a task shared by several parents renders once per path.
 const MAX_SUBTASK_DEPTH = 5
@@ -416,6 +432,9 @@ function hasTextSelected() {
 	return !(typeof isTextSelected === 'undefined' || isTextSelected === '' || isTextSelected === '\n')
 }
 
+// Ekip: the quick comment box under the row.
+const commentsOpen = ref(false)
+
 function openTaskDetail(event: MouseEvent | KeyboardEvent) {
 	if (event.target instanceof HTMLElement) {
 		const isInteractiveElement = event.target.closest('a, button, label, input[type="checkbox"], .favorite, [role="button"]')
@@ -434,6 +453,15 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+.quick-comment-toggle {
+	color: var(--grey-400);
+	padding: 0 .4rem;
+	opacity: .55;
+	transition: opacity .15s, color .15s;
+	&:hover, &.is-open { opacity: 1; color: var(--primary); }
+}
+.single-task:hover .quick-comment-toggle { opacity: 1; }
+
 .task {
 	display: flex;
 	flex-wrap: wrap;
