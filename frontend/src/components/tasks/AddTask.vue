@@ -48,6 +48,27 @@
 		</div>
 		<!-- Ekip: pick assignees, priority and due date for the task being added. -->
 		<div class="add-task__extras">
+			<label
+				v-if="routeProjectId <= 0"
+				class="add-task__chip"
+				:class="{'is-set': chosenProjectId > 0}"
+			>
+				<Icon icon="layer-group" />
+				<select
+					v-model.number="chosenProjectId"
+					:aria-label="$t('ekip.addTask.project')"
+					@change="extraAssignees = []; peopleOpen = false"
+				>
+					<option :value="0">{{ $t('ekip.addTask.project') }}</option>
+					<option
+						v-for="option in projectOptions"
+						:key="option.id"
+						:value="option.id"
+					>
+						{{ option.label }}
+					</option>
+				</select>
+			</label>
 			<div
 				v-if="currentProjectId > 0"
 				class="add-task__picker"
@@ -162,6 +183,7 @@ import {reportSkippedLabels, useQuickAddTask, type QuickAddExtras} from '@/compo
 import {searchProjectUsers} from '@/client/queries/userSearch'
 import type {User} from '@/client/generated'
 import {PRIORITIES} from '@/constants/priorities'
+import {useProjects} from '@/composables/useProjects'
 
 import {useAutoHeightTextarea} from '@/composables/useAutoHeightTextarea'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
@@ -214,7 +236,20 @@ const extraDueDate = ref('')
 const peopleOpen = ref(false)
 const projectPeople = ref<User[]>([])
 const hasExtras = computed(() => extraAssignees.value.length > 0 || extraPriority.value > 0 || extraDueDate.value !== '')
-const currentProjectId = computed(() => Number(router.currentRoute.value.params.projectId ?? 0))
+const routeProjectId = computed(() => Number(router.currentRoute.value.params.projectId ?? 0))
+// Outside a project (the home page) the project is picked with the Proje button; it stays picked for the next task.
+const chosenProjectId = ref(0)
+const currentProjectId = computed(() => routeProjectId.value > 0 ? routeProjectId.value : chosenProjectId.value)
+const projectList = useProjects()
+const projectOptions = computed(() => {
+	const all = projectList.projectsArray.filter(p => p.id > 0 && !p.is_archived)
+	const byId = new Map(all.map(p => [p.id, p]))
+	const path = (p: (typeof all)[number]): string => {
+		const parent = p.parent_project_id ? byId.get(p.parent_project_id) : undefined
+		return parent ? `${path(parent)} › ${p.title}` : p.title
+	}
+	return all.map(p => ({id: p.id, label: path(p)})).sort((a, b) => a.label.localeCompare(b.label, 'tr'))
+})
 
 const displayName = (user: User) => user.name || user.username || ''
 
@@ -283,10 +318,7 @@ async function addTask() {
 	// Skipped labels (e.g. link shares may not create them) don't block task creation; just tell the user.
 	reportSkippedLabels(skipped)
 
-	let currentProjectId = authStore.settings.default_project_id
-	if (typeof router.currentRoute.value.params.projectId !== 'undefined') {
-		currentProjectId = Number(router.currentRoute.value.params.projectId)
-	}
+	const targetProjectId = currentProjectId.value || authStore.settings.default_project_id
 
 	try {
 		newTaskTitle.value = ''
@@ -297,7 +329,7 @@ async function addTask() {
 				title,
 				project_id: (project !== null
 					? await findProjectId({project, projectId: 0})
-					: currentProjectId) || authStore.settings.default_project_id || 0,
+					: targetProjectId) || authStore.settings.default_project_id || 0,
 			})))
 
 		// Input like a lone bullet passes the empty check but parses to nothing.

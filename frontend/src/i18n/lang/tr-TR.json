@@ -1852,6 +1852,7 @@
 			"lead": "Ekiplerin işleri, yapılacakları ve ortak tabloları burada; herkes neyin kimde olduğunu görür."
 		},
 		"addTask": {
+			"project": "Proje",
 			"people": "Kişi",
 			"noPeople": "Bu projede kimse yok.",
 			"priority": "Önem",

@@ -1909,6 +1909,7 @@
 			"lead": "The teams' work, to-dos and shared sheets live here; everyone sees who has what."
 		},
 		"addTask": {
+			"project": "Project",
 			"people": "People",
 			"noPeople": "Nobody in this project yet.",
 			"priority": "Priority",
