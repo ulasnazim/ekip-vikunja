@@ -180,6 +180,7 @@
 				@click.stop="commentsOpen = !commentsOpen"
 			>
 				<Icon icon="comments" />
+				<span v-if="(task.comment_count ?? 0) > 0">{{ task.comment_count }}</span>
 			</BaseButton>
 			<BaseButton
 				:class="{'is-favorite': task.is_favorite}"
@@ -454,13 +455,12 @@ defineExpose({
 
 <style lang="scss" scoped>
 .quick-comment-toggle {
-	color: var(--grey-400);
-	padding: 0 .4rem;
-	opacity: .55;
-	transition: opacity .15s, color .15s;
-	&:hover, &.is-open { opacity: 1; color: var(--primary); }
+	display: inline-flex !important; align-items: center; gap: 5px; flex: none;
+	block-size: 28px; padding: 0 10px !important; margin-inline-start: 6px;
+	border-radius: 999px; border: 1px solid rgba(15, 23, 42, .14) !important; background: #fff !important;
+	color: #4b5563 !important; font-size: .8rem; font-weight: 600; opacity: 1 !important;
+	&:hover, &.is-open { color: #1d4ed8 !important; border-color: rgba(37, 99, 235, .45) !important; background: rgba(37, 99, 235, .08) !important; }
 }
-.single-task:hover .quick-comment-toggle { opacity: 1; }
 
 .task {
 	display: flex;
