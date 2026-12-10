@@ -277,3 +277,16 @@ html[lang^="tr"] .menu-container nav.menu:not(.top-menu)::before{content:"PROJEL
 
 /* Ekip: the Nazım & Co globe before the "Ekip" wordmark in the app header. */
 .logo-link,.menu-container a.logo{background:url('../assets/ekip/nazim-globe.png') no-repeat left center/26px 26px;padding-left:36px!important}
+
+/* Ekip: phone header fits the screen: smaller language switch, avatar only on the user button, the project menu
+   (also reachable from the side menu) hidden, and the globe clear of the screen edge. */
+@media (max-width:768px){
+.navbar .logo-link{margin-left:10px!important;padding-left:32px!important;background-size:24px 24px}
+.navbar .project-title-wrapper{display:none!important}
+.navbar-end{gap:2px!important;margin-left:auto!important;padding-right:6px}
+.navbar-end .lang-toggle{padding:2px!important}
+.navbar-end .lang-toggle__button{padding:3px 7px!important;font-size:.72rem!important;min-width:0!important}
+.navbar-end .username,.navbar-end .username-dropdown-trigger .dropdown-icon{display:none!important}
+.navbar-end .username-dropdown-trigger{padding:0 4px!important}
+.navbar-end>.base-button,.navbar-end .notifications .base-button{padding-inline:6px!important}
+}

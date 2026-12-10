@@ -179,7 +179,7 @@
 				:aria-label="$t('ekip.quickComments.toggle')"
 				@click.stop="commentsOpen = !commentsOpen"
 			>
-				<Icon icon="comments" />
+				<Icon :icon="['far', 'comments']" />
 				<span v-if="(task.comment_count ?? 0) > 0">{{ task.comment_count }}</span>
 			</BaseButton>
 			<BaseButton
@@ -272,12 +272,15 @@ const props = withDefaults(defineProps<{
 	theTask: ITask,
 	isArchived?: boolean,
 	showProject?: boolean,
+	/** Ekip: the list already sits under its project's heading, so the row does not repeat the project. */
+	hideProject?: boolean,
 	disabled?: boolean,
 	canMarkAsDone?: boolean,
 	allTasks?: ITask[],
 }>(), {
 	isArchived: false,
 	showProject: false,
+	hideProject: false,
 	disabled: false,
 	canMarkAsDone: true,
 	allTasks: () => [],
@@ -331,6 +334,7 @@ const project = computed(() => projectList.projects[task.value.project_id ?? 0])
 const projectColor = computed(() => project.value?.hex_color ?? '')
 
 const showProjectSeparately = computed(() => !props.showProject
+	&& !props.hideProject
 	&& currentProject.value?.id !== task.value.project_id
 	&& project.value)
 
