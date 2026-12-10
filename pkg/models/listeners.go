@@ -63,6 +63,11 @@ func RegisterListeners() {
 	events.RegisterListener((&TaskRestoredEvent{}).Name(), &UpdateTaskInSavedFilterViews{})
 	events.RegisterListener((&TaskCommentCreatedEvent{}).Name(), &MarkTaskUnreadOnComment{})
 	events.RegisterListener((&user.AccountLockedEvent{}).Name(), &RevokeSessionsOnAccountLock{})
+	// Ekip: log the events the team chats are told about.
+	events.RegisterListener((&TaskCreatedEvent{}).Name(), &EkipRecordEvent{Kind: EkipEventTaskCreated})
+	events.RegisterListener((&TaskUpdatedEvent{}).Name(), &EkipRecordEvent{Kind: EkipEventTaskUpdated})
+	events.RegisterListener((&TaskAssigneeCreatedEvent{}).Name(), &EkipRecordEvent{Kind: EkipEventTaskAssigned})
+	events.RegisterListener((&TaskCommentCreatedEvent{}).Name(), &EkipRecordEvent{Kind: EkipEventTaskComment})
 	if config.WebhooksEnabled.GetBool() {
 		RegisterEventForWebhook(&TaskCreatedEvent{})
 		RegisterEventForWebhook(&TaskUpdatedEvent{})

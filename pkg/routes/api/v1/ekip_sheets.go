@@ -292,3 +292,20 @@ func GetEkipSheetHistory(c *echo.Context) error {
 	}
 	return c.JSON(http.StatusOK, map[string]any{"changes": changes, "users": people})
 }
+
+// ListEkipEvents returns task events after ?after= in projects the caller can read, for the team chat notifier.
+// GET /ekip-events
+func ListEkipEvents(c *echo.Context) error {
+	a, err := auth.GetAuthFromClaims(c)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusUnauthorized, "not signed in")
+	}
+	after, _ := strconv.ParseInt(c.QueryParam("after"), 10, 64)
+	s := db.NewSession()
+	defer s.Close()
+	list, err := models.EkipEventsAfter(s, a, after)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, list)
+}

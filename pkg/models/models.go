@@ -76,6 +76,7 @@ func GetTables() []interface{} {
 		&EkipSheet{},
 		&EkipSheetCell{},
 		&EkipSheetChange{},
+		&EkipEvent{},
 		&OAuthCode{},
 		&TimeEntry{},
 		&UserInviteLink{},

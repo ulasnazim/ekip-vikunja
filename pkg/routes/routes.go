@@ -976,6 +976,7 @@ func registerAPIRoutes(a *echo.Group, noAuthRateLimit, refreshRateLimit echo.Mid
 	a.POST("/ekip-sheets/:sheet/structure", apiv1.ChangeEkipSheetStructure)
 	a.POST("/ekip-sheets/:sheet/styles", apiv1.EditEkipSheetStyles)
 	a.GET("/ekip-sheets/:sheet/history", apiv1.GetEkipSheetHistory)
+	a.GET("/ekip-events", apiv1.ListEkipEvents)
 
 	a.GET("/projects/:project/views", projectViewProvider.ReadAllWeb)
 	a.GET("/projects/:project/views/:view", projectViewProvider.ReadOneWeb)

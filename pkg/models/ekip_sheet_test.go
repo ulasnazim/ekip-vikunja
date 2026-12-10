@@ -17,6 +17,8 @@
 package models
 
 import (
+	"github.com/ThreeDotsLabs/watermill/message"
+
 	"strings"
 	"testing"
 
@@ -299,4 +301,27 @@ func TestEkipSheet_Styles(t *testing.T) {
 		_, err = ApplyEkipSheetStyles(s, u, sheet, []EkipSheetStyleEdit{{Row: 0, Col: 0, Style: bad}})
 		assert.ErrorIs(t, err, ErrEkipSheetInvalid, bad)
 	}
+}
+
+func TestEkipEvents_OnlyReadableProjects(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+
+	require.NoError(t, (&EkipRecordEvent{Kind: EkipEventTaskCreated}).Handle(message.NewMessage("1", []byte(`{"task":{"id":1,"project_id":1},"doer":{"id":1}}`))))
+	require.NoError(t, (&EkipRecordEvent{Kind: EkipEventTaskComment}).Handle(message.NewMessage("2", []byte(`{"task":{"id":1,"project_id":1},"doer":{"id":1},"comment":{"id":1}}`))))
+	// Task 13 is in project 2, which user 1 cannot read.
+	require.NoError(t, (&EkipRecordEvent{Kind: EkipEventTaskCreated}).Handle(message.NewMessage("3", []byte(`{"task":{"id":13,"project_id":2},"doer":{"id":2}}`))))
+
+	list, err := EkipEventsAfter(s, &user.User{ID: 1}, 0)
+	require.NoError(t, err)
+	require.Len(t, list, 2)
+	assert.Equal(t, EkipEventTaskCreated, list[0].Kind)
+	assert.Equal(t, "user1", list[0].Doer)
+	assert.Equal(t, EkipEventTaskComment, list[1].Kind)
+	assert.NotEmpty(t, list[1].Comment)
+
+	later, err := EkipEventsAfter(s, &user.User{ID: 1}, list[1].ID)
+	require.NoError(t, err)
+	assert.Empty(t, later)
 }
