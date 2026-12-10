@@ -1861,6 +1861,7 @@
 			"send": "Gönder"
 		},
 		"auth": {
+			"forgot": "Şifreni unuttuysan Ulaş'a yaz; yenisini o verir.",
 			"tag": "EKİP ÇALIŞMA ALANI",
 			"line1": "Görevler.",
 			"line2": "Tablolar.",

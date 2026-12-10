@@ -1918,6 +1918,7 @@
 			"send": "Send"
 		},
 		"auth": {
+			"forgot": "Forgot your password? Write to Ulaş; he will set a new one.",
 			"tag": "TEAM WORKSPACE",
 			"line1": "Tasks.",
 			"line2": "Sheets.",

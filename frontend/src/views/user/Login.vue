@@ -43,13 +43,7 @@
 						class="label"
 						for="password"
 					>{{ $t('user.auth.password') }}</label>
-					<RouterLink
-						v-if="localAuthEnabled"
-						:to="{ name: 'user.password-reset.request' }"
-						class="reset-password-link"
-					>
-						{{ $t('user.auth.forgotPassword') }}
-					</RouterLink>
+					<!-- Ekip: e-mail is off, so a reset mail would never arrive; passwords are reset by Ulaş. -->
 				</div>
 				<Password
 					v-model="password"
@@ -57,6 +51,9 @@
 					:validate-min-length="false"
 					@submit="submit"
 				/>
+				<p class="help ekip-forgot">
+					{{ $t('ekip.auth.forgot') }}
+				</p>
 			</div>
 			<FormField
 				v-if="needsTotpPasscode"

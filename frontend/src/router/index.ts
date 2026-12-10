@@ -74,7 +74,8 @@ const router = createRouter({
 		{
 			path: '/get-password-reset',
 			name: 'user.password-reset.request',
-			component: () => import('@/views/user/RequestPasswordReset.vue'),
+			// Ekip: no reset mails (e-mail is off); the sign-in page says whom to ask.
+			redirect: {name: 'user.login'},
 			meta: {
 				title: 'user.auth.resetPassword',
 			},
