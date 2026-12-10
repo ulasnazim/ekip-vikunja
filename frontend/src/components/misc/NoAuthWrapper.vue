@@ -96,7 +96,7 @@ useTitle(() => title.value)
 }
 
 .ekip-auth__brand { inline-size: 100%; max-inline-size: 1120px; display: flex; align-items: center; gap: 12px; margin-block-end: 6vh; }
-.ekip-auth__globe { inline-size: 40px; block-size: 40px; border-radius: 50%; box-shadow: 0 6px 16px rgba(192, 57, 43, .25); }
+.ekip-auth__globe { inline-size: 40px; block-size: 40px; border-radius: 50%; box-shadow: 0 6px 16px rgba(21, 22, 26, .22); }
 .ekip-auth__word { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; font-size: 1.7rem; letter-spacing: -.04em;
 	i { color: var(--accent); font-style: normal; } }
 
