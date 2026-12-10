@@ -290,3 +290,6 @@ html[lang^="tr"] .menu-container nav.menu:not(.top-menu)::before{content:"PROJEL
 .navbar-end .username-dropdown-trigger{padding:0 4px!important}
 .navbar-end>.base-button,.navbar-end .notifications .base-button{padding-inline:6px!important}
 }
+
+/* Ekip: on phones the header shows the globe without the wordmark, so everything fits. */
+@media (max-width:768px){.navbar .logo-link::before,.navbar .logo-link::after{display:none!important}.navbar .logo-link{width:34px!important;min-width:34px!important;padding-left:0!important;background-position:center!important}}
